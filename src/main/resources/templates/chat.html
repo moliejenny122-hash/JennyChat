@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JennyChat</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/notifications.css">
+</head>
+<body class="chat-page">
+    <div class="chat-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar" id="currentUserAvatar">
+                        <span id="currentUserInitial"></span>
+                    </div>
+                    <div class="user-info">
+                        <h3 id="currentUsername"></h3>
+                        <span class="status online">En ligne</span>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn-theme" onclick="toggleTheme()" id="themeBtn" title="Mode sombre / clair">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <button class="btn-icon" onclick="logout()" title="Déconnexion">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                </button>
+                </div>
+            </div>
+
+            <div class="sidebar-search">
+                <input type="text" id="searchUsers" placeholder="Rechercher des utilisateurs..." 
+                       oninput="searchUsers()" autocomplete="off">
+
+            </div>
+
+            <div id="searchResults" class="search-results" style="display: none;"></div>
+
+            <!-- Demandes d'ami (injectées dynamiquement) -->
+
+            <div class="contacts-header">
+                <h4>Contacts</h4>
+                <span id="unreadBadge" class="badge" style="display: none;">0</span>
+            </div>
+
+            <div id="contactsList" class="contacts-list">
+                <div class="empty-state">
+                    <p>Aucun contact pour le moment</p>
+                    <small>Recherchez des utilisateurs pour commencer à discuter</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone de chat principale -->
+        <div class="main-chat">
+            <div id="welcomeScreen" class="welcome-screen">
+                <div class="welcome-content">
+                    <svg width="110" height="100" viewBox="0 0 80 72" opacity="0.55">
+                        <defs>
+                            <linearGradient id="wg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea"/>
+                                <stop offset="100%" style="stop-color:#764ba2"/>
+                            </linearGradient>
+                            <linearGradient id="wg2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#ff6b9d"/>
+                                <stop offset="100%" style="stop-color:#c44dff"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="64" height="44" rx="14" fill="url(#wg1)"/>
+                        <polygon points="14,46 8,62 34,46" fill="#764ba2"/>
+                        <rect x="38" y="34" width="38" height="28" rx="10" fill="url(#wg2)"/>
+                        <polygon points="48,62 43,72 58,62" fill="#c44dff"/>
+                        <text x="30" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="white">Jc</text>
+                        <circle cx="50" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="57" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="64" cy="48" r="3" fill="white" opacity="0.9"/>
+                    </svg>
+                    <h2>Bienvenue sur JennyChat</h2>
+                    <p>Sélectionnez un contact pour commencer une conversation</p>
+                </div>
+            </div>
+
+            <div id="chatScreen" class="chat-screen" style="display: none;">
+                <div class="chat-header">
+                    <div class="chat-user-info">
+                        <div class="avatar" id="chatUserAvatar">
+                            <span id="chatUserInitial"></span>
+                        </div>
+                        <div>
+                            <h3 id="chatUsername"></h3>
+                            <span id="chatUserStatus" class="status"></span>
+                        </div>
+                    </div>
+                    <div class="chat-actions">
+                        <button class="btn-icon" onclick="closeChat()" title="Fermer">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="messagesContainer" class="messages-container"></div>
+
+                <!-- Barre d'envoi avec upload fichier/photo -->
+                <div class="chat-input">
+                    <form onsubmit="sendMessage(event)" id="messageForm">
+                        <!-- Bouton attacher fichier -->
+                        <label class="btn-attach" title="Envoyer un fichier ou une photo">
+                            <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt,.zip" onchange="handleFileSelect(event)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                            </svg>
+                        </label>
+                        
+                        <!-- Prévisualisation fichier sélectionné -->
+                        <div id="filePreview" class="file-preview" style="display: none;">
+                            <span id="filePreviewName"></span>
+                            <button type="button" onclick="cancelFile()" class="btn-cancel-file">✕</button>
+                        </div>
+                        
+                        <input type="text" id="messageInput" placeholder="Tapez votre message..." autocomplete="off">
+                        
+                        <!-- Bouton emoji -->
+                        <div class="emoji-wrapper">
+                            <button type="button" class="btn-emoji" onclick="toggleEmojiPicker()" title="Emojis">😊</button>
+                            <div id="emojiPicker" class="emoji-picker" style="display:none;">
+                                <button type="button" onclick="insertEmoji('😀')">😀</button>
+                                <button type="button" onclick="insertEmoji('😂')">😂</button>
+                                <button type="button" onclick="insertEmoji('❤️')">❤️</button>
+                                <button type="button" onclick="insertEmoji('👍')">👍</button>
+                                <button type="button" onclick="insertEmoji('😢')">😢</button>
+                                <button type="button" onclick="insertEmoji('😍')">😍</button>
+                                <button type="button" onclick="insertEmoji('🔥')">🔥</button>
+                                <button type="button" onclick="insertEmoji('🎉')">🎉</button>
+                                <button type="button" onclick="insertEmoji('😎')">😎</button>
+                                <button type="button" onclick="insertEmoji('🙏')">🙏</button>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn-send" title="Envoyer">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script src="/js/chat.js"></script>
+</body>
+</html>

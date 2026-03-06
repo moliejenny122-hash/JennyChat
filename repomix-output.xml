@@ -1,0 +1,4099 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  main/
+    java/
+      com/
+        messaging/
+          config/
+            SecurityConfig.java
+            WebMvcConfig.java
+            WebSocketConfig.java
+          controller/
+            AuthController.java
+            ContactRequestController.java
+            FileUploadController.java
+            HomeController.java
+            MessageController.java
+            UserController.java
+          dto/
+            AuthResponse.java
+            ContactRequestDTO.java
+            LoginRequest.java
+            MessageDTO.java
+            RegisterRequest.java
+            UserDTO.java
+          model/
+            ContactRequest.java
+            Message.java
+            User.java
+          repository/
+            ContactRequestRepository.java
+            MessageRepository.java
+            UserRepository.java
+          service/
+            ContactRequestService.java
+            JwtService.java
+            MessageService.java
+            UserService.java
+          InstantMessengerApplication.java
+    resources/
+      static/
+        css/
+          notifications.css
+          style.css
+        js/
+          auth.js
+          chat.js
+      templates/
+        chat.html
+        index.html
+      application.properties
+.gitignore
+pom.xml
+README.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/main/java/com/messaging/config/SecurityConfig.java">
+package com.messaging.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.Arrays;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+    
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/api/auth/**",
+                    "/ws/**",
+                    "/h2-console/**",
+                    "/**",
+                    "/css/**",
+                    "/js/**",
+                    "/images/**",
+                    "/uploads/**"
+                ).permitAll()
+                .anyRequest().authenticated()
+            )
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            .headers(headers -> headers
+                .frameOptions(frame -> frame.sameOrigin())
+            );
+        
+        return http.build();
+    }
+    
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(Arrays.asList("*"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.setAllowCredentials(false);
+        
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+    
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/config/WebMvcConfig.java">
+package com.messaging.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+@Configuration
+public class WebMvcConfig implements WebMvcConfigurer {
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // Servir les fichiers uploadés depuis le dossier "uploads/" sur le disque
+        Path uploadDir = Paths.get("uploads");
+        String uploadPath = uploadDir.toFile().getAbsolutePath();
+
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:" + uploadPath + "/");
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/config/WebSocketConfig.java">
+package com.messaging.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.messaging.simp.config.MessageBrokerRegistry;
+import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
+import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
+import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+
+@Configuration
+@EnableWebSocketMessageBroker
+public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    
+    @Override
+    public void configureMessageBroker(MessageBrokerRegistry config) {
+        config.enableSimpleBroker("/topic", "/queue");
+        config.setApplicationDestinationPrefixes("/app");
+        config.setUserDestinationPrefix("/user");
+    }
+    
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
+        registry.addEndpoint("/ws")
+                .setAllowedOriginPatterns("*")
+                .withSockJS();
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/controller/AuthController.java">
+package com.messaging.controller;
+
+import com.messaging.dto.AuthResponse;
+import com.messaging.dto.LoginRequest;
+import com.messaging.dto.RegisterRequest;
+import com.messaging.model.User;
+import com.messaging.service.JwtService;
+import com.messaging.service.UserService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+@CrossOrigin(origins = "*")
+public class AuthController {
+
+    @Autowired private UserService userService;
+    @Autowired private JwtService jwtService;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+        try {
+            User user = userService.registerUser(request);
+            String token = jwtService.generateToken(user.getUsername(), user.getId());
+            return ResponseEntity.ok(new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        try {
+            User user = userService.findByUsername(request.getUsername());
+            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+                return ResponseEntity.badRequest().body("Nom d'utilisateur ou mot de passe incorrect");
+            }
+            String token = jwtService.generateToken(user.getUsername(), user.getId());
+            userService.setUserOnline(user.getId(), true);
+            return ResponseEntity.ok(new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Nom d'utilisateur ou mot de passe incorrect");
+        }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestParam Long userId) {
+        try {
+            userService.setUserOnline(userId, false);
+            return ResponseEntity.ok("Déconnexion réussie");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    /**
+     * Étape 1 du reset : renvoie la question secrète associée au nom d'utilisateur.
+     * Ne révèle pas si l'utilisateur existe (message vague en cas d'erreur).
+     */
+    @GetMapping("/secret-question")
+    public ResponseEntity<?> getSecretQuestion(@RequestParam String username) {
+        try {
+            String question = userService.getSecretQuestion(username);
+            return ResponseEntity.ok(Map.of("question", question));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    /**
+     * Étape 2 du reset : vérifie la réponse secrète (insensible à la casse) et change le mdp.
+     */
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
+        try {
+            String username     = request.get("username");
+            String secretAnswer = request.get("secretAnswer");
+            String newPassword  = request.get("newPassword");
+            String confirmPassword = request.get("confirmPassword");
+
+            if (username == null || username.trim().isEmpty())
+                return ResponseEntity.badRequest().body("Nom d'utilisateur requis");
+            if (secretAnswer == null || secretAnswer.trim().isEmpty())
+                return ResponseEntity.badRequest().body("La réponse secrète est requise");
+            if (newPassword == null || newPassword.length() < 6)
+                return ResponseEntity.badRequest().body("Le nouveau mot de passe doit contenir au moins 6 caractères");
+            if (!newPassword.equals(confirmPassword))
+                return ResponseEntity.badRequest().body("Les mots de passe ne correspondent pas");
+
+            userService.resetPasswordWithSecretAnswer(username, secretAnswer, newPassword);
+            return ResponseEntity.ok("Mot de passe réinitialisé avec succès");
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    /**
+     * Changement de mot de passe depuis le profil (ancien mot de passe obligatoire).
+     */
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(@RequestBody Map<String, String> request) {
+        try {
+            String username    = request.get("username");
+            String oldPassword = request.get("oldPassword");
+            String newPassword = request.get("newPassword");
+
+            if (username == null || username.trim().isEmpty())
+                return ResponseEntity.badRequest().body("Nom d'utilisateur requis");
+            if (oldPassword == null || oldPassword.isEmpty())
+                return ResponseEntity.badRequest().body("L'ancien mot de passe est requis");
+            if (newPassword == null || newPassword.length() < 6)
+                return ResponseEntity.badRequest().body("Le nouveau mot de passe doit contenir au moins 6 caractères");
+
+            User user;
+            try {
+                user = userService.findByUsername(username.trim());
+            } catch (Exception e) {
+                return ResponseEntity.badRequest().body("Nom d'utilisateur ou mot de passe incorrect");
+            }
+
+            if (!passwordEncoder.matches(oldPassword, user.getPassword()))
+                return ResponseEntity.badRequest().body("L'ancien mot de passe est incorrect");
+
+            if (passwordEncoder.matches(newPassword, user.getPassword()))
+                return ResponseEntity.badRequest().body("Le nouveau mot de passe doit être différent de l'ancien");
+
+            userService.changePassword(username.trim(), newPassword);
+            return ResponseEntity.ok("Mot de passe changé avec succès");
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Erreur lors du changement de mot de passe");
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/controller/ContactRequestController.java">
+package com.messaging.controller;
+
+import com.messaging.dto.ContactRequestDTO;
+import com.messaging.model.ContactRequest;
+import com.messaging.repository.ContactRequestRepository;
+import com.messaging.service.ContactRequestService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/contact-requests")
+@CrossOrigin(origins = "*")
+public class ContactRequestController {
+    
+    @Autowired
+    private ContactRequestService requestService;
+    
+    @Autowired
+    private ContactRequestRepository requestRepository;
+    
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+    
+    @PostMapping("/send")
+    public ResponseEntity<?> sendRequest(@RequestBody Map<String, Long> request) {
+        try {
+            Long senderId = request.get("senderId");
+            Long receiverId = request.get("receiverId");
+            
+            requestService.sendRequest(senderId, receiverId);
+            
+            messagingTemplate.convertAndSendToUser(
+                receiverId.toString(),
+                "/queue/requests",
+                Map.of("type", "NEW_REQUEST", "message", "Nouvelle demande d'ami !")
+            );
+            
+            return ResponseEntity.ok(Map.of("success", true));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+    
+    @PostMapping("/{requestId}/accept")
+    public ResponseEntity<?> acceptRequest(@PathVariable Long requestId,
+                                            @RequestBody(required = false) Map<String, Long> body) {
+        try {
+            // Recuperer la demande AVANT acceptation pour avoir les IDs
+            ContactRequest cr = requestRepository.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Demande non trouvee"));
+            
+            Long senderId = cr.getSender().getId();
+            Long receiverId = cr.getReceiver().getId();
+            
+            // Accepter (ajoute contacts + message systeme centre)
+            requestService.acceptRequest(requestId);
+            
+            // Notifier l'envoyeur -> bouton passe a "Ami"
+            messagingTemplate.convertAndSendToUser(
+                senderId.toString(),
+                "/queue/requests",
+                Map.of("type", "REQUEST_ACCEPTED",
+                       "message", "Votre demande d'ami a ete acceptee !",
+                       "receiverId", receiverId)
+            );
+            
+            // Notifier aussi le receveur pour recharger ses contacts
+            messagingTemplate.convertAndSendToUser(
+                receiverId.toString(),
+                "/queue/requests",
+                Map.of("type", "CONTACTS_UPDATED", "message", "")
+            );
+            
+            return ResponseEntity.ok(Map.of("success", true, "senderId", senderId));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+    
+    @PostMapping("/{requestId}/reject")
+    public ResponseEntity<?> rejectRequest(@PathVariable Long requestId) {
+        try {
+            requestService.rejectRequest(requestId);
+            return ResponseEntity.ok("Demande refusee");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+    
+    @GetMapping("/{userId}/pending")
+    public ResponseEntity<List<ContactRequestDTO>> getPendingRequests(@PathVariable Long userId) {
+        return ResponseEntity.ok(requestService.getPendingRequests(userId));
+    }
+    
+    @GetMapping("/check")
+    public ResponseEntity<Boolean> checkPendingRequest(@RequestParam Long senderId, @RequestParam Long receiverId) {
+        return ResponseEntity.ok(requestService.hasPendingRequest(senderId, receiverId));
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/controller/FileUploadController.java">
+package com.messaging.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/upload")
+@CrossOrigin(origins = "*")
+public class FileUploadController {
+    
+    private static final String UPLOAD_DIR = "uploads/";
+    
+    @PostMapping
+    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file) {
+        try {
+            File uploadDir = new File(UPLOAD_DIR);
+            if (!uploadDir.exists()) {
+                uploadDir.mkdirs();
+            }
+            
+            String originalFilename = file.getOriginalFilename();
+            if (originalFilename == null || originalFilename.isEmpty()) {
+                return ResponseEntity.badRequest().body("Nom de fichier invalide");
+            }
+            
+            String extension = "";
+            int lastDot = originalFilename.lastIndexOf(".");
+            if (lastDot >= 0) {
+                extension = originalFilename.substring(lastDot);
+            }
+            String uniqueFilename = UUID.randomUUID().toString() + extension;
+            
+            Path path = Paths.get(UPLOAD_DIR + uniqueFilename);
+            Files.write(path, file.getBytes());
+            
+            Map<String, String> response = new HashMap<>();
+            response.put("url", "/uploads/" + uniqueFilename);
+            response.put("filename", originalFilename);
+            response.put("type", file.getContentType());
+            
+            return ResponseEntity.ok(response);
+        } catch (IOException e) {
+            return ResponseEntity.badRequest().body("Erreur lors de l'upload: " + e.getMessage());
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/controller/HomeController.java">
+package com.messaging.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class HomeController {
+    
+    @GetMapping("/")
+    public String index() {
+        return "index";
+    }
+    
+    @GetMapping("/chat")
+    public String chat() {
+        return "chat";
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/controller/MessageController.java">
+package com.messaging.controller;
+
+import com.messaging.dto.MessageDTO;
+import com.messaging.model.Message;
+import com.messaging.repository.MessageRepository;
+import com.messaging.service.MessageService;
+import com.messaging.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+@CrossOrigin(origins = "*")
+public class MessageController {
+
+    @Autowired
+    private MessageService messageService;
+
+    @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+
+    @MessageMapping("/chat.send")
+    public void sendMessage(@Payload Map<String, Object> payload) {
+        try {
+            Long senderId = Long.valueOf(payload.get("senderId").toString());
+            Long receiverId = Long.valueOf(payload.get("receiverId").toString());
+            String content = payload.containsKey("content") && payload.get("content") != null
+                ? payload.get("content").toString() : "";
+            String attachmentUrl = payload.containsKey("attachmentUrl") && payload.get("attachmentUrl") != null
+                ? payload.get("attachmentUrl").toString() : null;
+            String attachmentType = payload.containsKey("attachmentType") && payload.get("attachmentType") != null
+                ? payload.get("attachmentType").toString() : null;
+
+            // Sauvegarder le message en base
+            Message message = messageService.sendMessage(senderId, receiverId, content);
+
+            // Sauvegarder les infos de pièce jointe si présentes
+            if (attachmentUrl != null && !attachmentUrl.isEmpty()) {
+                message.setAttachmentUrl(attachmentUrl);
+                message.setAttachmentType(attachmentType);
+                messageRepository.save(message);
+            }
+
+            // Construire le DTO à envoyer
+            MessageDTO dto = new MessageDTO();
+            dto.setId(message.getId());
+            dto.setSenderId(senderId);
+            dto.setSenderUsername(message.getSender().getUsername());
+            dto.setReceiverId(receiverId);
+            dto.setReceiverUsername(message.getReceiver().getUsername());
+            dto.setContent(content);
+            dto.setSentAt(message.getSentAt());
+            dto.setRead(false);
+            dto.setStatus("SENT");
+            dto.setSystemMessage(false);
+            dto.setAttachmentUrl(attachmentUrl);
+            dto.setAttachmentType(attachmentType);
+
+            // Envoyer au destinataire
+            messagingTemplate.convertAndSendToUser(
+                receiverId.toString(), "/queue/messages", dto);
+
+            // Envoyer confirmation à l'expéditeur (pour avoir le vrai ID du message)
+            messagingTemplate.convertAndSendToUser(
+                senderId.toString(), "/queue/messages", dto);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @MessageMapping("/chat.markRead")
+    public void markAsRead(@Payload Map<String, Object> payload) {
+        try {
+            Long messageId = Long.valueOf(payload.get("messageId").toString());
+            Long senderId = Long.valueOf(payload.get("senderId").toString());
+            messageService.markAsRead(messageId);
+            messagingTemplate.convertAndSendToUser(
+                senderId.toString(), "/queue/messages",
+                Map.of("type", "READ_RECEIPT", "messageId", messageId));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @GetMapping("/api/messages/conversation")
+    @ResponseBody
+    public ResponseEntity<List<MessageDTO>> getConversation(
+            @RequestParam Long userId1, @RequestParam Long userId2) {
+        return ResponseEntity.ok(messageService.getConversation(userId1, userId2));
+    }
+
+    @PutMapping("/api/messages/{messageId}/read")
+    @ResponseBody
+    public ResponseEntity<?> markMessageAsRead(@PathVariable Long messageId) {
+        try {
+            messageService.markAsRead(messageId);
+            return ResponseEntity.ok("Lu");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PutMapping("/api/messages/conversation/read")
+    @ResponseBody
+    public ResponseEntity<?> markConversationAsRead(
+            @RequestParam Long userId, @RequestParam Long contactId) {
+        try {
+            messageService.markConversationAsRead(userId, contactId);
+            return ResponseEntity.ok("OK");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/controller/UserController.java">
+package com.messaging.controller;
+
+import com.messaging.dto.UserDTO;
+import com.messaging.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/users")
+@CrossOrigin(origins = "*")
+public class UserController {
+    
+    @Autowired
+    private UserService userService;
+    
+    @GetMapping("/search")
+    public ResponseEntity<List<UserDTO>> searchUsers(@RequestParam String query) {
+        return ResponseEntity.ok(userService.searchUsers(query));
+    }
+    
+    @GetMapping("/{userId}/contacts")
+    public ResponseEntity<List<UserDTO>> getContacts(@PathVariable Long userId) {
+        return ResponseEntity.ok(userService.getContacts(userId));
+    }
+    
+    @GetMapping("/{userId}/contacts/{contactId}/is-contact")
+    public ResponseEntity<Boolean> isContact(@PathVariable Long userId, @PathVariable Long contactId) {
+        return ResponseEntity.ok(userService.isContact(userId, contactId));
+    }
+    
+    @PostMapping("/{userId}/contacts/{contactId}")
+    public ResponseEntity<?> addContact(@PathVariable Long userId, @PathVariable Long contactId) {
+        try {
+            userService.addContact(userId, contactId);
+            return ResponseEntity.ok("Contact ajouté");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+    
+    @DeleteMapping("/{userId}/contacts/{contactId}")
+    public ResponseEntity<?> removeContact(@PathVariable Long userId, @PathVariable Long contactId) {
+        try {
+            userService.removeContact(userId, contactId);
+            return ResponseEntity.ok("Contact supprimé");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+    
+    @PutMapping("/{userId}/status")
+    public ResponseEntity<?> updateStatus(@PathVariable Long userId, @RequestParam boolean online) {
+        try {
+            userService.setUserOnline(userId, online);
+            return ResponseEntity.ok("Statut mis à jour");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/dto/AuthResponse.java">
+package com.messaging.dto;
+
+public class AuthResponse {
+    private String token;
+    private Long userId;
+    private String username;
+    private String email;
+    
+    public AuthResponse(String token, Long userId, String username, String email) {
+        this.token = token;
+        this.userId = userId;
+        this.username = username;
+        this.email = email;
+    }
+    
+    public String getToken() { return token; }
+    public Long getUserId() { return userId; }
+    public String getUsername() { return username; }
+    public String getEmail() { return email; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/dto/ContactRequestDTO.java">
+package com.messaging.dto;
+
+import java.time.LocalDateTime;
+
+public class ContactRequestDTO {
+    private Long id;
+    private Long senderId;
+    private String senderUsername;
+    private Long receiverId;
+    private String receiverUsername;
+    private String status;
+    private LocalDateTime sentAt;
+    
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public Long getSenderId() { return senderId; }
+    public void setSenderId(Long senderId) { this.senderId = senderId; }
+    
+    public String getSenderUsername() { return senderUsername; }
+    public void setSenderUsername(String senderUsername) { this.senderUsername = senderUsername; }
+    
+    public Long getReceiverId() { return receiverId; }
+    public void setReceiverId(Long receiverId) { this.receiverId = receiverId; }
+    
+    public String getReceiverUsername() { return receiverUsername; }
+    public void setReceiverUsername(String receiverUsername) { this.receiverUsername = receiverUsername; }
+    
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    
+    public LocalDateTime getSentAt() { return sentAt; }
+    public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/dto/LoginRequest.java">
+package com.messaging.dto;
+
+import jakarta.validation.constraints.NotBlank;
+
+public class LoginRequest {
+    @NotBlank
+    private String username;
+    
+    @NotBlank
+    private String password;
+    
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+    
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/dto/MessageDTO.java">
+package com.messaging.dto;
+
+import java.time.LocalDateTime;
+
+public class MessageDTO {
+    private Long id;
+    private Long senderId;
+    private String senderUsername;
+    private Long receiverId;
+    private String receiverUsername;
+    private String content;
+    private LocalDateTime sentAt;
+    private boolean read;
+    private LocalDateTime readAt;
+    private String status;
+    private boolean systemMessage;
+    private Long systemForUser1;
+    private Long systemForUser2;
+    private String attachmentUrl;
+    private String attachmentType;
+    
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public Long getSenderId() { return senderId; }
+    public void setSenderId(Long senderId) { this.senderId = senderId; }
+    
+    public String getSenderUsername() { return senderUsername; }
+    public void setSenderUsername(String senderUsername) { this.senderUsername = senderUsername; }
+    
+    public Long getReceiverId() { return receiverId; }
+    public void setReceiverId(Long receiverId) { this.receiverId = receiverId; }
+    
+    public String getReceiverUsername() { return receiverUsername; }
+    public void setReceiverUsername(String receiverUsername) { this.receiverUsername = receiverUsername; }
+    
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
+    
+    public LocalDateTime getSentAt() { return sentAt; }
+    public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
+    
+    public boolean isRead() { return read; }
+    public void setRead(boolean read) { this.read = read; }
+    
+    public LocalDateTime getReadAt() { return readAt; }
+    public void setReadAt(LocalDateTime readAt) { this.readAt = readAt; }
+    
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    
+    public boolean isSystemMessage() { return systemMessage; }
+    public void setSystemMessage(boolean systemMessage) { this.systemMessage = systemMessage; }
+    
+    public Long getSystemForUser1() { return systemForUser1; }
+    public void setSystemForUser1(Long systemForUser1) { this.systemForUser1 = systemForUser1; }
+    
+    public Long getSystemForUser2() { return systemForUser2; }
+    public void setSystemForUser2(Long systemForUser2) { this.systemForUser2 = systemForUser2; }
+    
+    public String getAttachmentUrl() { return attachmentUrl; }
+    public void setAttachmentUrl(String attachmentUrl) { this.attachmentUrl = attachmentUrl; }
+    
+    public String getAttachmentType() { return attachmentType; }
+    public void setAttachmentType(String attachmentType) { this.attachmentType = attachmentType; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/dto/RegisterRequest.java">
+package com.messaging.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Email;
+
+public class RegisterRequest {
+
+    @NotBlank(message = "Le nom d'utilisateur est requis")
+    @Size(min = 3, max = 20)
+    private String username;
+
+    @Email(message = "Format d'email invalide")
+    private String email;
+
+    @NotBlank(message = "Le mot de passe est requis")
+    @Size(min = 6)
+    private String password;
+
+    @NotBlank(message = "Le numéro de téléphone est requis")
+    private String phoneNumber;
+
+    @NotBlank(message = "Le code pays est requis")
+    private String countryCode;
+
+    private String fullName;
+
+    @NotBlank(message = "La question secrète est requise")
+    private String secretQuestion;
+
+    @NotBlank(message = "La réponse secrète est requise")
+    private String secretAnswer;
+
+    public RegisterRequest() {}
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public String getCountryCode() { return countryCode; }
+    public void setCountryCode(String countryCode) { this.countryCode = countryCode; }
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getSecretQuestion() { return secretQuestion; }
+    public void setSecretQuestion(String secretQuestion) { this.secretQuestion = secretQuestion; }
+
+    public String getSecretAnswer() { return secretAnswer; }
+    public void setSecretAnswer(String secretAnswer) { this.secretAnswer = secretAnswer; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/dto/UserDTO.java">
+package com.messaging.dto;
+
+import java.time.LocalDateTime;
+
+public class UserDTO {
+    private Long id;
+    private String username;
+    private String email;
+    private String fullName;
+    private String avatarUrl;
+    private boolean online;
+    private LocalDateTime lastSeen;
+    private Long unreadCount;
+    
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+    
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+    
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    
+    public boolean isOnline() { return online; }
+    public void setOnline(boolean online) { this.online = online; }
+    
+    public LocalDateTime getLastSeen() { return lastSeen; }
+    public void setLastSeen(LocalDateTime lastSeen) { this.lastSeen = lastSeen; }
+    
+    public Long getUnreadCount() { return unreadCount; }
+    public void setUnreadCount(Long unreadCount) { this.unreadCount = unreadCount; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/model/ContactRequest.java">
+package com.messaging.model;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "contact_requests")
+public class ContactRequest {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "sender_id", nullable = false)
+    private User sender;
+    
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "receiver_id", nullable = false)
+    private User receiver;
+    
+    @Enumerated(EnumType.STRING)
+    private RequestStatus status = RequestStatus.PENDING;
+    
+    private LocalDateTime sentAt;
+    
+    @PrePersist
+    protected void onCreate() {
+        sentAt = LocalDateTime.now();
+    }
+    
+    public enum RequestStatus {
+        PENDING, ACCEPTED, REJECTED
+    }
+    
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public User getSender() { return sender; }
+    public void setSender(User sender) { this.sender = sender; }
+    
+    public User getReceiver() { return receiver; }
+    public void setReceiver(User receiver) { this.receiver = receiver; }
+    
+    public RequestStatus getStatus() { return status; }
+    public void setStatus(RequestStatus status) { this.status = status; }
+    
+    public LocalDateTime getSentAt() { return sentAt; }
+    public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/model/Message.java">
+package com.messaging.model;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "messages")
+public class Message {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "sender_id", nullable = true)
+    private User sender;
+    
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "receiver_id", nullable = true)
+    private User receiver;
+    
+    @Column(nullable = false, length = 5000)
+    private String content;
+    
+    private LocalDateTime sentAt;
+    private boolean read = false;
+    private LocalDateTime readAt;
+    
+    // Pour les messages système: sender_id et receiver_id sont null
+    // systemForUser1 et systemForUser2 indiquent à quelle conversation appartient le message système
+    private Long systemForUser1;
+    private Long systemForUser2;
+    
+    @Column(nullable = false)
+    private boolean systemMessage = false;
+    
+    @Enumerated(EnumType.STRING)
+    private MessageStatus status = MessageStatus.SENT;
+    
+    private String attachmentUrl;
+    private String attachmentType;
+    
+    @PrePersist
+    protected void onCreate() {
+        sentAt = LocalDateTime.now();
+    }
+    
+    public enum MessageStatus {
+        SENT, DELIVERED, READ
+    }
+    
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public User getSender() { return sender; }
+    public void setSender(User sender) { this.sender = sender; }
+    
+    public User getReceiver() { return receiver; }
+    public void setReceiver(User receiver) { this.receiver = receiver; }
+    
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
+    
+    public LocalDateTime getSentAt() { return sentAt; }
+    public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
+    
+    public boolean isRead() { return read; }
+    public void setRead(boolean read) { this.read = read; }
+    
+    public LocalDateTime getReadAt() { return readAt; }
+    public void setReadAt(LocalDateTime readAt) { this.readAt = readAt; }
+    
+    public boolean isSystemMessage() { return systemMessage; }
+    public void setSystemMessage(boolean systemMessage) { this.systemMessage = systemMessage; }
+    
+    public Long getSystemForUser1() { return systemForUser1; }
+    public void setSystemForUser1(Long systemForUser1) { this.systemForUser1 = systemForUser1; }
+    
+    public Long getSystemForUser2() { return systemForUser2; }
+    public void setSystemForUser2(Long systemForUser2) { this.systemForUser2 = systemForUser2; }
+    
+    public MessageStatus getStatus() { return status; }
+    public void setStatus(MessageStatus status) { this.status = status; }
+    
+    public String getAttachmentUrl() { return attachmentUrl; }
+    public void setAttachmentUrl(String attachmentUrl) { this.attachmentUrl = attachmentUrl; }
+    
+    public String getAttachmentType() { return attachmentType; }
+    public void setAttachmentType(String attachmentType) { this.attachmentType = attachmentType; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/model/User.java">
+package com.messaging.model;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "users")
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true, nullable = false)
+    private String username;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Column(unique = true)
+    private String email;
+
+    @Column(nullable = false)
+    private String phoneNumber;
+
+    @Column(nullable = false)
+    private String countryCode;
+
+    private String fullName;
+    private String avatarUrl;
+    private LocalDateTime createdAt;
+    private LocalDateTime lastSeen;
+    private boolean online = false;
+
+    // Question secrète (ex: "Nom de votre animal de compagnie ?")
+    @Column(nullable = true)
+    private String secretQuestion;
+
+    // Réponse hashée (bcrypt) - jamais stockée en clair
+    @Column(nullable = true)
+    private String secretAnswer;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "user_contacts",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "contact_id")
+    )
+    private Set<User> contacts = new HashSet<>();
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        lastSeen = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        lastSeen = LocalDateTime.now();
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public String getCountryCode() { return countryCode; }
+    public void setCountryCode(String countryCode) { this.countryCode = countryCode; }
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getLastSeen() { return lastSeen; }
+    public void setLastSeen(LocalDateTime lastSeen) { this.lastSeen = lastSeen; }
+
+    public boolean isOnline() { return online; }
+    public void setOnline(boolean online) { this.online = online; }
+
+    public Set<User> getContacts() { return contacts; }
+    public void setContacts(Set<User> contacts) { this.contacts = contacts; }
+
+    public String getSecretQuestion() { return secretQuestion; }
+    public void setSecretQuestion(String secretQuestion) { this.secretQuestion = secretQuestion; }
+
+    public String getSecretAnswer() { return secretAnswer; }
+    public void setSecretAnswer(String secretAnswer) { this.secretAnswer = secretAnswer; }
+}
+</file>
+
+<file path="src/main/java/com/messaging/repository/ContactRequestRepository.java">
+package com.messaging.repository;
+
+import com.messaging.model.ContactRequest;
+import com.messaging.model.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ContactRequestRepository extends JpaRepository<ContactRequest, Long> {
+    
+    List<ContactRequest> findByReceiverAndStatus(User receiver, ContactRequest.RequestStatus status);
+    
+    @Query("SELECT cr FROM ContactRequest cr WHERE cr.sender.id = :senderId AND cr.receiver.id = :receiverId AND cr.status = 'PENDING'")
+    Optional<ContactRequest> findPendingRequest(Long senderId, Long receiverId);
+    
+    boolean existsBySenderAndReceiverAndStatus(User sender, User receiver, ContactRequest.RequestStatus status);
+    
+    @Query("SELECT cr FROM ContactRequest cr WHERE " +
+           "(cr.sender.id = :senderId AND cr.receiver.id = :receiverId) OR " +
+           "(cr.sender.id = :receiverId AND cr.receiver.id = :senderId)")
+    List<ContactRequest> findAllBetweenUsers(Long senderId, Long receiverId);
+}
+</file>
+
+<file path="src/main/java/com/messaging/repository/MessageRepository.java">
+package com.messaging.repository;
+
+import com.messaging.model.Message;
+import com.messaging.model.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+
+@Repository
+public interface MessageRepository extends JpaRepository<Message, Long> {
+    
+    @Query("SELECT m FROM Message m WHERE " +
+           "((m.sender.id = :userId1 AND m.receiver.id = :userId2) OR " +
+           " (m.sender.id = :userId2 AND m.receiver.id = :userId1) OR " +
+           " (m.systemMessage = true AND " +
+           "  ((m.systemForUser1 = :userId1 AND m.systemForUser2 = :userId2) OR " +
+           "   (m.systemForUser1 = :userId2 AND m.systemForUser2 = :userId1)))) " +
+           "ORDER BY m.sentAt ASC")
+    List<Message> findConversation(Long userId1, Long userId2);
+    
+    @Query("SELECT m FROM Message m WHERE m.receiver.id = :userId AND m.read = false AND m.systemMessage = false")
+    List<Message> findUnreadMessages(Long userId);
+    
+    @Query("SELECT COUNT(m) FROM Message m WHERE m.receiver.id = :userId AND m.read = false AND m.systemMessage = false")
+    Long countUnreadMessages(Long userId);
+    
+    @Query("SELECT COUNT(m) FROM Message m WHERE m.receiver.id = :userId AND m.sender.id = :senderId AND m.read = false AND m.systemMessage = false")
+    Long countUnreadMessagesFromUser(Long userId, Long senderId);
+    
+    List<Message> findByReceiverAndReadFalse(User receiver);
+}
+</file>
+
+<file path="src/main/java/com/messaging/repository/UserRepository.java">
+package com.messaging.repository;
+
+import com.messaging.model.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+    Optional<User> findByUsername(String username);
+    Optional<User> findByEmail(String email);
+    boolean existsByUsername(String username);
+    boolean existsByEmail(String email);
+    List<User> findByUsernameContainingIgnoreCase(String username);
+    
+    @Query("SELECT u FROM User u WHERE u.online = true")
+    List<User> findOnlineUsers();
+}
+</file>
+
+<file path="src/main/java/com/messaging/service/ContactRequestService.java">
+package com.messaging.service;
+
+import com.messaging.dto.ContactRequestDTO;
+import com.messaging.model.ContactRequest;
+import com.messaging.model.User;
+import com.messaging.repository.ContactRequestRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class ContactRequestService {
+    
+    @Autowired
+    private ContactRequestRepository requestRepository;
+    
+    @Autowired
+    private UserService userService;
+    
+    @Autowired
+    private MessageService messageService;
+    
+    @Transactional
+    public ContactRequest sendRequest(Long senderId, Long receiverId) {
+        User sender = userService.findById(senderId);
+        User receiver = userService.findById(receiverId);
+        
+        // Vérifier si déjà amis
+        if (userService.isContact(senderId, receiverId)) {
+            throw new RuntimeException("Vous êtes déjà amis");
+        }
+        
+        if (requestRepository.existsBySenderAndReceiverAndStatus(sender, receiver, ContactRequest.RequestStatus.PENDING)) {
+            throw new RuntimeException("Demande déjà envoyée");
+        }
+        
+        ContactRequest request = new ContactRequest();
+        request.setSender(sender);
+        request.setReceiver(receiver);
+        request.setStatus(ContactRequest.RequestStatus.PENDING);
+        
+        return requestRepository.save(request);
+    }
+    
+    @Transactional
+    public void acceptRequest(Long requestId) {
+        ContactRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Demande non trouvée"));
+        
+        request.setStatus(ContactRequest.RequestStatus.ACCEPTED);
+        requestRepository.save(request);
+        
+        // Ajouter aux contacts (bidirectionnel)
+        userService.addContact(request.getReceiver().getId(), request.getSender().getId());
+        
+        // Envoyer un message SYSTÈME (affiché au milieu, sans expéditeur)
+        messageService.sendSystemMessage(
+            request.getSender().getId(),
+            request.getReceiver().getId(),
+            "🎉 Vous pouvez maintenant discuter !"
+        );
+    }
+    
+    @Transactional
+    public void rejectRequest(Long requestId) {
+        ContactRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Demande non trouvée"));
+        
+        request.setStatus(ContactRequest.RequestStatus.REJECTED);
+        requestRepository.save(request);
+    }
+    
+    public List<ContactRequestDTO> getPendingRequests(Long userId) {
+        User user = userService.findById(userId);
+        return requestRepository.findByReceiverAndStatus(user, ContactRequest.RequestStatus.PENDING)
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    public boolean hasPendingRequest(Long senderId, Long receiverId) {
+        return requestRepository.findPendingRequest(senderId, receiverId).isPresent();
+    }
+    
+    private ContactRequestDTO convertToDTO(ContactRequest request) {
+        ContactRequestDTO dto = new ContactRequestDTO();
+        dto.setId(request.getId());
+        dto.setSenderId(request.getSender().getId());
+        dto.setSenderUsername(request.getSender().getUsername());
+        dto.setReceiverId(request.getReceiver().getId());
+        dto.setReceiverUsername(request.getReceiver().getUsername());
+        dto.setStatus(request.getStatus().toString());
+        dto.setSentAt(request.getSentAt());
+        return dto;
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/service/JwtService.java">
+package com.messaging.service;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import java.security.Key;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+public class JwtService {
+    
+    @Value("${jwt.secret}")
+    private String secret;
+    
+    @Value("${jwt.expiration}")
+    private Long expiration;
+    
+    private Key getSigningKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes());
+    }
+    
+    public String generateToken(String username, Long userId) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", userId);
+        return createToken(claims, username);
+    }
+    
+    private String createToken(Map<String, Object> claims, String subject) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + expiration);
+        return Jwts.builder()
+                .setClaims(claims)
+                .setSubject(subject)
+                .setIssuedAt(now)
+                .setExpiration(expiryDate)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+    
+    public String getUsernameFromToken(String token) {
+        return getAllClaimsFromToken(token).getSubject();
+    }
+    
+    public Long getUserIdFromToken(String token) {
+        return getAllClaimsFromToken(token).get("userId", Long.class);
+    }
+    
+    private Claims getAllClaimsFromToken(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+    }
+    
+    private Boolean isTokenExpired(String token) {
+        return getAllClaimsFromToken(token).getExpiration().before(new Date());
+    }
+    
+    public Boolean validateToken(String token, String username) {
+        final String tokenUsername = getUsernameFromToken(token);
+        return (tokenUsername.equals(username) && !isTokenExpired(token));
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/service/MessageService.java">
+package com.messaging.service;
+
+import com.messaging.dto.MessageDTO;
+import com.messaging.model.Message;
+import com.messaging.model.User;
+import com.messaging.repository.MessageRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class MessageService {
+    
+    @Autowired
+    private MessageRepository messageRepository;
+    
+    @Autowired
+    private UserService userService;
+    
+    @Transactional
+    public Message sendMessage(Long senderId, Long receiverId, String content) {
+        User sender = userService.findById(senderId);
+        User receiver = userService.findById(receiverId);
+        
+        Message message = new Message();
+        message.setSender(sender);
+        message.setReceiver(receiver);
+        message.setContent(content);
+        message.setRead(false);
+        message.setSystemMessage(false);
+        message.setStatus(Message.MessageStatus.SENT);
+        
+        return messageRepository.save(message);
+    }
+    
+    /**
+     * Envoie un message système (affiché au milieu, sans expéditeur ni destinataire)
+     * Ce message appartient à la conversation entre user1 et user2
+     */
+    @Transactional
+    public Message sendSystemMessage(Long user1Id, Long user2Id, String content) {
+        Message message = new Message();
+        message.setSender(null);
+        message.setReceiver(null);
+        message.setContent(content);
+        message.setRead(true);
+        message.setSystemMessage(true);
+        message.setSystemForUser1(user1Id);
+        message.setSystemForUser2(user2Id);
+        message.setStatus(Message.MessageStatus.READ);
+        
+        return messageRepository.save(message);
+    }
+    
+    public List<MessageDTO> getConversation(Long userId1, Long userId2) {
+        return messageRepository.findConversation(userId1, userId2)
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    public List<MessageDTO> getUnreadMessages(Long userId) {
+        return messageRepository.findUnreadMessages(userId)
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+    
+    public Long countUnreadMessages(Long userId) {
+        return messageRepository.countUnreadMessages(userId);
+    }
+    
+    @Transactional
+    public void markAsRead(Long messageId) {
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(() -> new RuntimeException("Message non trouvé"));
+        
+        if (!message.isRead()) {
+            message.setRead(true);
+            message.setReadAt(LocalDateTime.now());
+            message.setStatus(Message.MessageStatus.READ);
+            messageRepository.save(message);
+        }
+    }
+    
+    @Transactional
+    public void markConversationAsRead(Long userId, Long contactId) {
+        List<Message> messages = messageRepository.findConversation(userId, contactId);
+        
+        for (Message message : messages) {
+            if (!message.isSystemMessage() && 
+                message.getReceiver() != null && 
+                message.getReceiver().getId().equals(userId) && 
+                !message.isRead()) {
+                message.setRead(true);
+                message.setReadAt(LocalDateTime.now());
+                message.setStatus(Message.MessageStatus.READ);
+            }
+        }
+        
+        messageRepository.saveAll(messages);
+    }
+    
+    private MessageDTO convertToDTO(Message message) {
+        MessageDTO dto = new MessageDTO();
+        dto.setId(message.getId());
+        dto.setSystemMessage(message.isSystemMessage());
+        dto.setContent(message.getContent());
+        dto.setSentAt(message.getSentAt());
+        dto.setRead(message.isRead());
+        dto.setReadAt(message.getReadAt());
+        dto.setStatus(message.getStatus() != null ? message.getStatus().toString() : "SENT");
+        
+        if (message.isSystemMessage()) {
+            dto.setSenderId(null);
+            dto.setSenderUsername(null);
+            dto.setReceiverId(null);
+            dto.setReceiverUsername(null);
+            dto.setSystemForUser1(message.getSystemForUser1());
+            dto.setSystemForUser2(message.getSystemForUser2());
+        } else {
+            if (message.getSender() != null) {
+                dto.setSenderId(message.getSender().getId());
+                dto.setSenderUsername(message.getSender().getUsername());
+            }
+            if (message.getReceiver() != null) {
+                dto.setReceiverId(message.getReceiver().getId());
+                dto.setReceiverUsername(message.getReceiver().getUsername());
+            }
+        }
+        
+        dto.setAttachmentUrl(message.getAttachmentUrl());
+        dto.setAttachmentType(message.getAttachmentType());
+        
+        return dto;
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/service/UserService.java">
+package com.messaging.service;
+
+import com.messaging.dto.RegisterRequest;
+import com.messaging.dto.UserDTO;
+import com.messaging.model.User;
+import com.messaging.repository.MessageRepository;
+import com.messaging.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class UserService {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Transactional
+    public User registerUser(RegisterRequest request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new RuntimeException("Ce nom d'utilisateur existe déjà");
+        }
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            if (userRepository.existsByEmail(request.getEmail())) {
+                throw new RuntimeException("Cet email est déjà utilisé");
+            }
+        }
+
+        User user = new User();
+        user.setUsername(request.getUsername());
+        user.setEmail((request.getEmail() != null && !request.getEmail().trim().isEmpty()) ? request.getEmail() : null);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setFullName(request.getFullName());
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setCountryCode(request.getCountryCode());
+        user.setOnline(false);
+
+        // Stocker la question telle quelle et hasher la réponse (en minuscules pour ignorer la casse)
+        user.setSecretQuestion(request.getSecretQuestion());
+        user.setSecretAnswer(passwordEncoder.encode(request.getSecretAnswer().trim().toLowerCase()));
+
+        return userRepository.save(user);
+    }
+
+    public User findByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+    }
+
+    public User findById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+    }
+
+    @Transactional
+    public void setUserOnline(Long userId, boolean online) {
+        User user = findById(userId);
+        user.setOnline(online);
+        user.setLastSeen(LocalDateTime.now());
+        userRepository.save(user);
+    }
+
+    public List<UserDTO> searchUsers(String query) {
+        return userRepository.findByUsernameContainingIgnoreCase(query)
+                .stream().map(this::convertToDTO).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void addContact(Long userId, Long contactId) {
+        User user = findById(userId);
+        User contact = findById(contactId);
+        user.getContacts().add(contact);
+        contact.getContacts().add(user);
+        userRepository.save(user);
+        userRepository.save(contact);
+    }
+
+    @Transactional
+    public void removeContact(Long userId, Long contactId) {
+        User user = findById(userId);
+        User contact = findById(contactId);
+        user.getContacts().remove(contact);
+        contact.getContacts().remove(user);
+        userRepository.save(user);
+        userRepository.save(contact);
+    }
+
+    public List<UserDTO> getContacts(Long userId) {
+        User user = findById(userId);
+        return user.getContacts().stream()
+                .map(contact -> {
+                    UserDTO dto = convertToDTO(contact);
+                    Long unreadCount = messageRepository.countUnreadMessagesFromUser(userId, contact.getId());
+                    dto.setUnreadCount(unreadCount);
+                    return dto;
+                }).collect(Collectors.toList());
+    }
+
+    public boolean isContact(Long userId, Long contactId) {
+        User user = findById(userId);
+        return user.getContacts().stream().anyMatch(c -> c.getId().equals(contactId));
+    }
+
+    /**
+     * Retourne la question secrète d'un utilisateur (sans révéler la réponse).
+     * Message vague si l'utilisateur n'existe pas.
+     */
+    public String getSecretQuestion(String username) {
+        try {
+            User user = findByUsername(username.trim());
+            if (user.getSecretQuestion() == null || user.getSecretQuestion().isEmpty()) {
+                throw new RuntimeException("Aucune question secrète configurée pour ce compte");
+            }
+            return user.getSecretQuestion();
+        } catch (RuntimeException e) {
+            // Message vague pour ne pas confirmer l'existence du compte
+            throw new RuntimeException("Nom d'utilisateur introuvable");
+        }
+    }
+
+    /**
+     * Vérifie la réponse secrète (insensible à la casse) et change le mot de passe.
+     */
+    @Transactional
+    public void resetPasswordWithSecretAnswer(String username, String secretAnswer, String newPassword) {
+        User user;
+        try {
+            user = findByUsername(username.trim());
+        } catch (Exception e) {
+            throw new RuntimeException("Nom d'utilisateur ou réponse incorrecte");
+        }
+
+        if (user.getSecretAnswer() == null) {
+            throw new RuntimeException("Aucune question secrète configurée pour ce compte");
+        }
+
+        // Comparer en minuscules (insensible à la casse)
+        String answerLower = secretAnswer.trim().toLowerCase();
+        if (!passwordEncoder.matches(answerLower, user.getSecretAnswer())) {
+            throw new RuntimeException("Nom d'utilisateur ou réponse incorrecte");
+        }
+
+        if (newPassword.length() < 6) {
+            throw new RuntimeException("Le nouveau mot de passe doit contenir au moins 6 caractères");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
+
+    @Transactional
+    public void changePassword(String username, String newPassword) {
+        User user = findByUsername(username);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
+
+    private UserDTO convertToDTO(User user) {
+        UserDTO dto = new UserDTO();
+        dto.setId(user.getId());
+        dto.setUsername(user.getUsername());
+        dto.setEmail(user.getEmail());
+        dto.setFullName(user.getFullName());
+        dto.setAvatarUrl(user.getAvatarUrl());
+        dto.setOnline(user.isOnline());
+        dto.setLastSeen(user.getLastSeen());
+        return dto;
+    }
+
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+}
+</file>
+
+<file path="src/main/java/com/messaging/InstantMessengerApplication.java">
+package com.messaging;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class InstantMessengerApplication {
+    
+    public static void main(String[] args) {
+        SpringApplication.run(InstantMessengerApplication.class, args);
+        System.out.println("\n========================================");
+        System.out.println("✓ JennyChat démarré avec succès!");
+        System.out.println("✓ Accédez à: http://localhost:8080");
+        System.out.println("========================================\n");
+    }
+}
+</file>
+
+<file path="src/main/resources/static/css/notifications.css">
+/* Notifications Toast */
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    transform: translateX(420px);
+    transition: transform 0.3s ease;
+    z-index: 99999;
+    max-width: 320px;
+    font-size: 14px;
+    font-weight: 500;
+    pointer-events: none;
+}
+.notification.notification-error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.notification.show { transform: translateX(0); }
+
+/* ===== Demandes d'ami ===== */
+.contact-requests {
+    background: #fffbeb;
+    border-bottom: 2px solid #fbbf24;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+
+.requests-header {
+    padding: 10px 16px;
+    background: #fef3c7;
+    border-bottom: 1px solid #fbbf24;
+}
+
+.requests-header h4 {
+    font-size: 12px;
+    font-weight: 700;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.request-item {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #fde68a;
+    position: relative;
+    z-index: 10;
+}
+.request-item:last-child { border-bottom: none; }
+
+.request-info { flex: 1; min-width: 0; }
+.request-info h4 { font-size: 13px; font-weight: 600; margin-bottom: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.request-info small { font-size: 11px; color: #92400e; }
+
+.request-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 20;
+}
+
+.btn-accept, .btn-reject {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: bold;
+    transition: transform 0.2s, background 0.2s;
+    position: relative;
+    z-index: 20;
+    /* S'assurer qu'ils sont cliquables */
+    pointer-events: all;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.btn-accept { background: #10b981; color: white; }
+.btn-accept:hover { background: #059669; transform: scale(1.15); }
+.btn-reject { background: #ef4444; color: white; }
+.btn-reject:hover { background: #dc2626; transform: scale(1.15); }
+</file>
+
+<file path="src/main/resources/static/css/style.css">
+/* Reset */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --primary: #667eea;
+    --primary-dark: #5568d3;
+    --secondary: #764ba2;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text: #1f2937;
+    --text-sec: #6b7280;
+    --bg: #ffffff;
+    --bg-sec: #f9fafb;
+    --bg-ter: #f3f4f6;
+    --border: #e5e7eb;
+    --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.1);
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+/* ===================== AUTH PAGE ===================== */
+.auth-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.auth-container { width: 100%; max-width: 470px; }
+
+.auth-card {
+    background: var(--bg);
+    border-radius: 20px;
+    box-shadow: var(--shadow-xl);
+    padding: 40px;
+    animation: slideUp 0.4s ease-out;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-header { text-align: center; margin-bottom: 28px; }
+.logo { margin: 0 auto 16px; display: flex; justify-content: center; }
+.auth-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+.subtitle { color: var(--text-sec); font-size: 14px; }
+.auth-form h2 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+.form-desc { font-size: 13px; color: var(--text-sec); margin-bottom: 16px; line-height: 1.5; }
+
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    transition: border-color 0.2s;
+    background: white;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+}
+
+.phone-input { display: flex; gap: 8px; }
+.phone-input select { width: 195px; flex-shrink: 0; }
+.phone-input input { flex: 1; }
+.form-group small { display: block; margin-top: 5px; font-size: 12px; color: var(--text-sec); }
+
+.btn { padding: 12px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; }
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(102,126,234,0.4); }
+
+.auth-switch { text-align: center; margin-top: 16px; font-size: 14px; color: var(--text-sec); }
+.auth-switch p { margin-bottom: 6px; }
+.auth-switch a { color: var(--primary); text-decoration: none; font-weight: 600; }
+.auth-switch a:hover { text-decoration: underline; }
+.forgot-link { font-size: 13px; }
+
+.error-message {
+    background: #fef2f2;
+    color: var(--danger);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: none;
+    border-left: 3px solid var(--danger);
+}
+.error-message.show { display: block; }
+
+.success-message {
+    background: #f0fdf4;
+    color: var(--success);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: none;
+    border-left: 3px solid var(--success);
+}
+.success-message.show { display: block; }
+
+/* ===================== CHAT PAGE ===================== */
+.chat-page { background: var(--bg-sec); }
+
+.chat-container {
+    display: flex;
+    height: 100vh;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Sidebar - PAS de overflow:hidden pour ne pas bloquer les boutons */
+.sidebar {
+    width: 340px;
+    min-width: 280px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    /* overflow: visible intentionally - overflow:hidden blocks button clicks */
+}
+
+.sidebar-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.user-profile { display: flex; align-items: center; gap: 12px; }
+
+.avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+
+.user-info h3 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+
+.status { font-size: 12px; color: var(--text-sec); display: flex; align-items: center; gap: 5px; }
+.status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.status.online { color: var(--success); }
+.status.online::before { background: var(--success); }
+.status.offline::before { background: var(--text-sec); }
+
+.btn-icon {
+    width: 38px; height: 38px; border: none; background: var(--bg-sec); border-radius: 9px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--text-sec); transition: all 0.2s; flex-shrink: 0;
+}
+.btn-icon:hover { background: var(--bg-ter); color: var(--text); }
+
+.sidebar-search {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; gap: 8px; flex-shrink: 0;
+}
+.sidebar-search input { flex: 1; padding: 9px 14px; border: 2px solid var(--border); border-radius: 20px; font-size: 13px; }
+.sidebar-search input:focus { outline: none; border-color: var(--primary); }
+
+.search-results {
+    max-height: 280px; overflow-y: auto; border-bottom: 1px solid var(--border);
+    background: var(--bg-sec); flex-shrink: 0;
+}
+.search-item {
+    padding: 11px 16px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; border-bottom: 1px solid var(--border);
+}
+.search-item:last-child { border-bottom: none; }
+.search-user-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.search-user-info h4 { font-size: 14px; font-weight: 600; }
+.search-user-info p { font-size: 12px; }
+
+.btn-add {
+    padding: 6px 14px; background: var(--primary); color: white; border: none;
+    border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s; white-space: nowrap; flex-shrink: 0;
+}
+.btn-add:hover:not([disabled]) { background: var(--primary-dark); }
+.btn-add[disabled] { cursor: default; }
+
+.contacts-header {
+    padding: 14px 18px; display: flex; justify-content: space-between;
+    align-items: center; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.contacts-header h4 { font-size: 12px; font-weight: 600; color: var(--text-sec); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.badge { background: var(--danger); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+
+.contacts-list { flex: 1; overflow-y: auto; }
+
+.contact-item {
+    padding: 14px 18px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: background 0.15s; border-bottom: 1px solid var(--bg-sec);
+}
+.contact-item:hover { background: var(--bg-sec); }
+.contact-item.active { background: var(--bg-ter); border-left: 3px solid var(--primary); }
+.contact-item .avatar { width: 46px; height: 46px; font-size: 18px; }
+.contact-info { flex: 1; min-width: 0; }
+.contact-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-info p { font-size: 12px; }
+.contact-meta { display: flex; flex-direction: column; align-items: flex-end; }
+
+.empty-state { padding: 32px 20px; text-align: center; color: var(--text-sec); }
+.empty-state p { font-weight: 500; margin-bottom: 6px; }
+.empty-state small { font-size: 12px; }
+
+/* ===================== MAIN CHAT ===================== */
+.main-chat { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
+
+.welcome-screen { flex: 1; display: flex; align-items: center; justify-content: center; }
+.welcome-content { text-align: center; color: var(--text-sec); padding: 20px; }
+.welcome-content h2 { margin: 16px 0 8px; color: var(--text); font-size: 22px; }
+.welcome-content p { font-size: 14px; }
+
+.chat-screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+.chat-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg); flex-shrink: 0;
+}
+.chat-user-info { display: flex; align-items: center; gap: 12px; }
+.chat-user-info .avatar { width: 42px; height: 42px; font-size: 16px; }
+.chat-user-info h3 { font-size: 15px; font-weight: 600; }
+.chat-actions { display: flex; gap: 8px; }
+
+.messages-container {
+    flex: 1; overflow-y: auto; padding: 16px 20px;
+    background: var(--bg-sec); display: flex; flex-direction: column;
+}
+
+/* Messages */
+.message { display: flex; margin-bottom: 12px; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.message.sent { justify-content: flex-end; }
+.message.received { justify-content: flex-start; }
+
+/* Message système - centré, style neutre */
+.message.system-message {
+    justify-content: center;
+    margin: 14px 0;
+}
+.system-bubble {
+    background: rgba(102, 126, 234, 0.1);
+    border: 1px solid rgba(102, 126, 234, 0.25);
+    color: #5568d3;
+    padding: 7px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    max-width: 75%;
+}
+
+.message-bubble {
+    max-width: 62%; padding: 10px 14px; border-radius: 16px;
+    position: relative; word-wrap: break-word;
+}
+.message.received .message-bubble { background: white; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.message.sent .message-bubble { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border-bottom-right-radius: 4px; }
+
+.message-content { font-size: 14px; line-height: 1.5; margin-bottom: 4px; }
+.message-meta { font-size: 11px; opacity: 0.7; display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.read-status { font-size: 12px; }
+.read-status.read { color: #4ade80; }
+
+/* Pièces jointes */
+.message-attachment { margin-top: 6px; }
+.message-image { max-width: 250px; max-height: 250px; border-radius: 10px; cursor: pointer; display: block; object-fit: cover; }
+.message-file { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(255,255,255,0.15); border-radius: 8px; margin-top: 4px; }
+.file-link { color: inherit; text-decoration: underline; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+
+/* Barre de saisie */
+.chat-input { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+.chat-input form { display: flex; align-items: center; gap: 8px; }
+
+/* Bouton pièce jointe */
+.btn-attach {
+    width: 40px; height: 40px; border: 2px solid var(--border); background: var(--bg-sec);
+    border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--text-sec); transition: all 0.2s; flex-shrink: 0;
+}
+.btn-attach:hover { background: var(--bg-ter); color: var(--primary); border-color: var(--primary); }
+.btn-attach input[type="file"] { display: none; }
+
+/* Prévisualisation fichier */
+.file-preview {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(102,126,234,0.1); border: 1px solid rgba(102,126,234,0.3);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; color: var(--primary-dark);
+    max-width: 180px; flex-shrink: 0;
+}
+#filePreviewName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.btn-cancel-file { background: none; border: none; cursor: pointer; color: var(--text-sec); font-size: 14px; padding: 0; line-height: 1; flex-shrink: 0; }
+
+.chat-input input[type="text"] { flex: 1; padding: 11px 16px; border: 2px solid var(--border); border-radius: 22px; font-size: 14px; min-width: 0; }
+.chat-input input[type="text"]:focus { outline: none; border-color: var(--primary); }
+
+.btn-send {
+    width: 44px; height: 44px; border: none;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white; border-radius: 50%; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: transform 0.2s; flex-shrink: 0;
+}
+.btn-send:hover { transform: scale(1.08); }
+.btn-send:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-sec); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-sec); }
+
+/* Emoji picker */
+.emoji-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.btn-emoji {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--border);
+    background: var(--bg-sec);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    line-height: 1;
+}
+
+.btn-emoji:hover {
+    background: var(--bg-ter);
+    border-color: var(--primary);
+}
+
+.emoji-picker {
+    position: absolute;
+    bottom: 52px;
+    right: 0;
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 1000;
+    animation: fadeIn 0.15s ease;
+}
+
+.emoji-picker button {
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: none;
+    border-radius: 8px;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    line-height: 1;
+}
+
+.emoji-picker button:hover {
+    background: var(--bg-ter);
+}
+
+/* ===== CHAMP MOT DE PASSE CUSTOM (sans suggestion navigateur) ===== */
+.pwd-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.pwd-input {
+    width: 100%;
+    padding: 11px 44px 11px 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    transition: border-color 0.2s;
+    background: white;
+}
+.pwd-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+}
+/* Masquer le texte quand pwd-hidden est actif */
+.pwd-input.pwd-hidden {
+    -webkit-text-security: disc;
+    font-family: caption;
+    letter-spacing: 2px;
+}
+/* Fallback pour Firefox qui ne supporte pas text-security */
+@-moz-document url-prefix() {
+    .pwd-input.pwd-hidden { font-family: monospace; }
+}
+.pwd-toggle {
+    position: absolute;
+    right: 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    color: var(--text-sec);
+    line-height: 1;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+.pwd-toggle:hover { opacity: 1; }
+
+body.dark-mode .pwd-input {
+    background: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+body.dark-mode .pwd-input:focus {
+    border-color: #818cf8;
+    box-shadow: 0 0 0 3px rgba(129,140,248,0.15);
+}
+
+/* ===== QUESTION SECRÈTE ===== */
+.secret-question-box {
+    background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.08));
+    border: 2px solid rgba(102,126,234,0.25);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.secret-question-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+.secret-question-box p {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    line-height: 1.5;
+    margin: 0;
+}
+
+body.dark-mode .secret-question-box {
+    background: rgba(129,140,248,0.08);
+    border-color: rgba(129,140,248,0.25);
+}
+body.dark-mode .secret-question-box p { color: #a5b4fc; }
+
+/* ===== BOUTON THÈME SOMBRE/CLAIR ===== */
+.btn-theme {
+    width: 52px;
+    height: 28px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #2d3748, #4a5568);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    padding: 0;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    position: relative;
+    flex-shrink: 0;
+}
+
+.btn-theme:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+body.light-mode .btn-theme {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
+
+/* ===== MODE SOMBRE ===== */
+body.dark-mode {
+    --primary: #818cf8;
+    --primary-dark: #6366f1;
+    --secondary: #a78bfa;
+    --success: #34d399;
+    --danger: #f87171;
+    --text: #f1f5f9;
+    --text-sec: #94a3b8;
+    --bg: #1e293b;
+    --bg-sec: #0f172a;
+    --bg-ter: #1e293b;
+    --border: #334155;
+}
+
+body.dark-mode .auth-card {
+    background: #1e293b;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+body.dark-mode .auth-header h1,
+body.dark-mode .auth-form h2 {
+    color: #f1f5f9;
+}
+
+body.dark-mode .form-group input,
+body.dark-mode .form-group select {
+    background: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+
+body.dark-mode .form-group input::placeholder { color: #475569; }
+
+body.dark-mode .form-group input:focus,
+body.dark-mode .form-group select:focus {
+    border-color: #818cf8;
+    box-shadow: 0 0 0 3px rgba(129,140,248,0.15);
+}
+
+body.dark-mode .sidebar,
+body.dark-mode .main-chat,
+body.dark-mode .chat-header,
+body.dark-mode .chat-input {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+body.dark-mode .messages-container { background: #0f172a; }
+
+body.dark-mode .message.received .message-bubble {
+    background: #1e293b;
+    color: #f1f5f9;
+}
+
+body.dark-mode .contact-item:hover { background: #1e293b; }
+body.dark-mode .contact-item.active { background: #263045; }
+
+body.dark-mode .sidebar-search input,
+body.dark-mode .chat-input input[type="text"] {
+    background: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+
+body.dark-mode .sidebar-search input::placeholder,
+body.dark-mode .chat-input input[type="text"]::placeholder { color: #475569; }
+
+body.dark-mode .btn-icon { background: #263045; color: #94a3b8; }
+body.dark-mode .btn-icon:hover { background: #334155; color: #f1f5f9; }
+
+body.dark-mode .btn-attach { background: #263045; border-color: #334155; color: #94a3b8; }
+body.dark-mode .btn-attach:hover { background: #334155; border-color: #818cf8; color: #818cf8; }
+
+body.dark-mode .btn-emoji { background: #263045; border-color: #334155; }
+body.dark-mode .btn-emoji:hover { background: #334155; border-color: #818cf8; }
+
+body.dark-mode .emoji-picker { background: #1e293b; border-color: #334155; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+body.dark-mode .emoji-picker button:hover { background: #263045; }
+
+body.dark-mode .search-results { background: #1e293b; border-color: #334155; }
+body.dark-mode .search-item { border-color: #334155; }
+
+body.dark-mode .system-bubble {
+    background: rgba(129,140,248,0.1);
+    border-color: rgba(129,140,248,0.25);
+    color: #a5b4fc;
+}
+
+body.dark-mode .contacts-header { border-color: #334155; }
+body.dark-mode .contact-info h4 { color: #f1f5f9; }
+body.dark-mode .welcome-content h2 { color: #f1f5f9; }
+
+body.dark-mode .file-preview {
+    background: rgba(129,140,248,0.1);
+    border-color: rgba(129,140,248,0.3);
+    color: #a5b4fc;
+}
+
+body.dark-mode .error-message { background: #2d1515; border-color: #f87171; }
+body.dark-mode .success-message { background: #0d2118; border-color: #34d399; }
+body.dark-mode .form-desc { color: #94a3b8; }
+body.dark-mode .subtitle { color: #94a3b8; }
+body.dark-mode .auth-switch { color: #94a3b8; }
+body.dark-mode small { color: #64748b; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar { width: 100%; min-width: unset; }
+    .main-chat { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; }
+    .chat-screen { display: none; }
+    .chat-screen.active { display: flex; }
+    .message-bubble { max-width: 80%; }
+}
+</file>
+
+<file path="src/main/resources/static/js/auth.js">
+// ===== TOGGLE MOT DE PASSE (afficher/masquer) =====
+function togglePwd(fieldId, btn) {
+    var input = document.getElementById(fieldId);
+    if (input.classList.contains('pwd-hidden')) {
+        input.classList.remove('pwd-hidden');
+        btn.textContent = '🙈';
+    } else {
+        input.classList.add('pwd-hidden');
+        btn.textContent = '👁';
+    }
+}
+
+const API_URL = 'http://localhost:8080/api';
+
+// Nom d'utilisateur retenu entre l'étape 1 et 2 du reset
+let forgotUsername = '';
+
+function showRegisterForm() {
+    hideAll();
+    document.getElementById('registerForm').style.display = 'block';
+    clearErrors();
+}
+
+function showLoginForm() {
+    hideAll();
+    document.getElementById('loginForm').style.display = 'block';
+    clearErrors();
+}
+
+function showForgotPasswordForm() {
+    hideAll();
+    document.getElementById('forgotStep1').style.display = 'block';
+    clearErrors();
+}
+
+function hideAll() {
+    ['loginForm','forgotStep1','forgotStep2','registerForm'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+}
+
+function clearErrors() {
+    ['loginError','registerError','forgotStep1Error','forgotStep2Error'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) { el.classList.remove('show'); el.textContent = ''; }
+    });
+    var s = document.getElementById('forgotStep2Success');
+    if (s) { s.classList.remove('show'); s.textContent = ''; }
+}
+
+// ===== CONNEXION =====
+async function handleLogin(event) {
+    event.preventDefault();
+    var username = document.getElementById('loginUsername').value.trim();
+    var password = document.getElementById('loginPassword').value;
+    var errorDiv = document.getElementById('loginError');
+
+    try {
+        var resp = await fetch(API_URL + '/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, password: password })
+        });
+
+        if (resp.ok) {
+            var data = await resp.json();
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('userId', data.userId);
+            localStorage.setItem('username', data.username);
+            localStorage.setItem('email', data.email || '');
+            window.location.href = '/chat';
+        } else {
+            var msg = await resp.text();
+            errorDiv.textContent = msg || 'Identifiants incorrects';
+            errorDiv.classList.add('show');
+        }
+    } catch(e) {
+        errorDiv.textContent = 'Erreur de connexion au serveur';
+        errorDiv.classList.add('show');
+    }
+}
+
+// ===== INSCRIPTION =====
+async function handleRegister(event) {
+    event.preventDefault();
+    var username        = document.getElementById('registerUsername').value.trim();
+    var countryCode     = document.getElementById('registerCountry').value;
+    var phoneNumber     = document.getElementById('registerPhone').value.trim();
+    var email           = document.getElementById('registerEmail').value.trim();
+    var fullName        = document.getElementById('registerFullName').value.trim();
+    var secretQuestion  = document.getElementById('registerSecretQuestion').value;
+    var secretAnswer    = document.getElementById('registerSecretAnswer').value.trim();
+    var password        = document.getElementById('registerPassword').value;
+    var confirmPassword = document.getElementById('registerConfirmPassword').value;
+    var errorDiv        = document.getElementById('registerError');
+
+    if (!secretQuestion) {
+        errorDiv.textContent = 'Veuillez choisir une question secrète';
+        errorDiv.classList.add('show');
+        return;
+    }
+    if (!secretAnswer) {
+        errorDiv.textContent = 'Veuillez entrer une réponse secrète';
+        errorDiv.classList.add('show');
+        return;
+    }
+    if (password !== confirmPassword) {
+        errorDiv.textContent = 'Les mots de passe ne correspondent pas';
+        errorDiv.classList.add('show');
+        return;
+    }
+    if (password.length < 6) {
+        errorDiv.textContent = 'Le mot de passe doit contenir au moins 6 caractères';
+        errorDiv.classList.add('show');
+        return;
+    }
+
+    try {
+        var resp = await fetch(API_URL + '/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: username,
+                phoneNumber: phoneNumber,
+                countryCode: countryCode,
+                email: email || null,
+                fullName: fullName || null,
+                secretQuestion: secretQuestion,
+                secretAnswer: secretAnswer,
+                password: password
+            })
+        });
+
+        if (resp.ok) {
+            var data = await resp.json();
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('userId', data.userId);
+            localStorage.setItem('username', data.username);
+            localStorage.setItem('email', data.email || '');
+            window.location.href = '/chat';
+        } else {
+            var msg = await resp.text();
+            errorDiv.textContent = msg || "Erreur lors de l'inscription";
+            errorDiv.classList.add('show');
+        }
+    } catch(e) {
+        errorDiv.textContent = "Erreur de connexion au serveur";
+        errorDiv.classList.add('show');
+    }
+}
+
+// ===== RESET MOT DE PASSE : ÉTAPE 1 — Récupérer la question secrète =====
+async function handleForgotStep1(event) {
+    event.preventDefault();
+    var username = document.getElementById('forgotUsername').value.trim();
+    var errorDiv = document.getElementById('forgotStep1Error');
+    errorDiv.classList.remove('show');
+
+    var btn = event.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Chargement...';
+
+    try {
+        var resp = await fetch(API_URL + '/auth/secret-question?username=' + encodeURIComponent(username));
+
+        if (resp.ok) {
+            var data = await resp.json();
+            // Passer à l'étape 2 avec la question affichée
+            forgotUsername = username;
+            document.getElementById('displayedQuestion').textContent = data.question;
+            hideAll();
+            document.getElementById('forgotStep2').style.display = 'block';
+            document.getElementById('forgotAnswer').focus();
+        } else {
+            var msg = await resp.text();
+            errorDiv.textContent = msg || "Utilisateur introuvable";
+            errorDiv.classList.add('show');
+        }
+    } catch(e) {
+        errorDiv.textContent = 'Erreur de connexion au serveur';
+        errorDiv.classList.add('show');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Continuer →';
+    }
+}
+
+// ===== RESET MOT DE PASSE : ÉTAPE 2 — Vérifier réponse + changer mdp =====
+async function handleForgotStep2(event) {
+    event.preventDefault();
+    var answer          = document.getElementById('forgotAnswer').value.trim();
+    var newPassword     = document.getElementById('forgotNewPassword').value;
+    var confirmPassword = document.getElementById('forgotConfirmPassword').value;
+    var errorDiv        = document.getElementById('forgotStep2Error');
+    var successDiv      = document.getElementById('forgotStep2Success');
+
+    errorDiv.classList.remove('show');
+    successDiv.classList.remove('show');
+
+    if (newPassword !== confirmPassword) {
+        errorDiv.textContent = 'Les mots de passe ne correspondent pas';
+        errorDiv.classList.add('show');
+        return;
+    }
+    if (newPassword.length < 6) {
+        errorDiv.textContent = 'Le mot de passe doit contenir au moins 6 caractères';
+        errorDiv.classList.add('show');
+        return;
+    }
+
+    var btn = event.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Vérification...';
+
+    try {
+        var resp = await fetch(API_URL + '/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: forgotUsername,
+                secretAnswer: answer,
+                newPassword: newPassword,
+                confirmPassword: confirmPassword
+            })
+        });
+
+        if (resp.ok) {
+            successDiv.textContent = '✓ Mot de passe réinitialisé ! Redirection vers la connexion...';
+            successDiv.classList.add('show');
+            // Vider tous les champs
+            document.getElementById('forgotAnswer').value = '';
+            document.getElementById('forgotNewPassword').value = '';
+            document.getElementById('forgotConfirmPassword').value = '';
+            forgotUsername = '';
+            setTimeout(showLoginForm, 2200);
+        } else {
+            var msg = await resp.text();
+            errorDiv.textContent = msg || 'Réponse incorrecte';
+            errorDiv.classList.add('show');
+        }
+    } catch(e) {
+        errorDiv.textContent = 'Erreur de connexion au serveur';
+        errorDiv.classList.add('show');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Réinitialiser le mot de passe';
+    }
+}
+</file>
+
+<file path="src/main/resources/static/js/chat.js">
+const API_URL = 'http://localhost:8080/api';
+const WS_URL = 'http://localhost:8080/ws';
+let stompClient = null;
+let currentUserId = null;
+let currentUsername = null;
+let selectedContact = null;
+let contacts = [];
+let selectedFile = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+        return;
+    }
+    
+    currentUserId = parseInt(localStorage.getItem('userId'));
+    currentUsername = localStorage.getItem('username');
+    
+    initializeUI();
+    initTheme();
+    connectWebSocket();
+    loadContacts();
+    loadContactRequests();
+    
+    setInterval(loadContacts, 4000);
+    setInterval(loadContactRequests, 5000);
+});
+
+function initializeUI() {
+    document.getElementById('currentUsername').textContent = currentUsername;
+    document.getElementById('currentUserInitial').textContent = currentUsername.charAt(0).toUpperCase();
+}
+
+// ==================== WEBSOCKET ====================
+
+function connectWebSocket() {
+    var socket = new SockJS(WS_URL);
+    stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+    
+    stompClient.connect({}, function(frame) {
+        
+        // Messages entrants
+        stompClient.subscribe('/user/' + currentUserId + '/queue/messages', function(msg) {
+            var data = JSON.parse(msg.body);
+            handleIncomingMessage(data);
+        });
+        
+        // Notifications demandes d'ami
+        stompClient.subscribe('/user/' + currentUserId + '/queue/requests', function(notif) {
+            var data = JSON.parse(notif.body);
+            handleRequestNotification(data);
+        });
+        
+        updateUserStatus(true);
+        
+    }, function(error) {
+        console.error('WebSocket erreur:', error);
+        setTimeout(connectWebSocket, 3000);
+    });
+}
+
+function handleRequestNotification(data) {
+    if (data.type === 'REQUEST_ACCEPTED') {
+        // Notre demande a été acceptée -> mettre à jour le bouton dans la recherche
+        showNotification('Votre demande a été acceptée ! 🎉', 'success');
+        loadContacts();
+        // Rafraîchir la recherche si ouverte pour changer le bouton "En attente" -> "Ami ✓"
+        var searchInput = document.getElementById('searchUsers');
+        if (searchInput && searchInput.value.length >= 2) {
+            searchUsers();
+        }
+    } else if (data.type === 'CONTACTS_UPDATED') {
+        loadContacts();
+    } else if (data.type === 'NEW_REQUEST') {
+        showNotification(data.message || 'Nouvelle demande d\'ami !', 'info');
+        loadContactRequests();
+    } else {
+        if (data.message) showNotification(data.message, 'info');
+        loadContactRequests();
+        loadContacts();
+    }
+}
+
+async function updateUserStatus(online) {
+    try {
+        await fetch(API_URL + '/users/' + currentUserId + '/status?online=' + online, {
+            method: 'PUT'
+        });
+    } catch(e) {}
+}
+
+// ==================== CONTACTS ====================
+
+async function loadContacts() {
+    try {
+        var resp = await fetch(API_URL + '/users/' + currentUserId + '/contacts');
+        if (!resp.ok) return;
+        contacts = await resp.json();
+        displayContacts();
+        var total = contacts.reduce(function(s, c) { return s + (c.unreadCount || 0); }, 0);
+        updateUnreadBadge(total);
+    } catch(e) {}
+}
+
+function displayContacts() {
+    var list = document.getElementById('contactsList');
+    if (contacts.length === 0) {
+        list.innerHTML = '<div class="empty-state"><p>Aucun contact pour le moment</p><small>Recherchez des utilisateurs pour commencer</small></div>';
+        return;
+    }
+    list.innerHTML = contacts.map(function(c) {
+        var active = selectedContact && selectedContact.id === c.id;
+        return '<div class="contact-item' + (active ? ' active' : '') + '" onclick="selectContact(' + c.id + ')">' +
+            '<div class="avatar"><span>' + c.username.charAt(0).toUpperCase() + '</span></div>' +
+            '<div class="contact-info"><h4>' + escapeHtml(c.username) + '</h4>' +
+            '<p class="status ' + (c.online ? 'online' : 'offline') + '">' + (c.online ? 'En ligne' : 'Hors ligne') + '</p></div>' +
+            '<div class="contact-meta">' + (c.unreadCount > 0 ? '<span class="badge">' + c.unreadCount + '</span>' : '') + '</div>' +
+            '</div>';
+    }).join('');
+}
+
+async function selectContact(contactId) {
+    var contact = contacts.find(function(c) { return c.id === contactId; });
+    if (!contact) return;
+    
+    selectedContact = contact;
+    displayContacts();
+    
+    document.getElementById('searchResults').style.display = 'none';
+    document.getElementById('searchUsers').value = '';
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.getElementById('chatScreen').style.display = 'flex';
+    document.getElementById('chatUsername').textContent = contact.username;
+    document.getElementById('chatUserInitial').textContent = contact.username.charAt(0).toUpperCase();
+    document.getElementById('chatUserStatus').textContent = contact.online ? 'En ligne' : 'Hors ligne';
+    document.getElementById('chatUserStatus').className = 'status ' + (contact.online ? 'online' : 'offline');
+    
+    await loadConversation(contactId);
+    await markConversationAsRead(contactId);
+}
+
+// ==================== DEMANDES D'AMI ====================
+
+async function loadContactRequests() {
+    try {
+        var resp = await fetch(API_URL + '/contact-requests/' + currentUserId + '/pending');
+        if (!resp.ok) return;
+        var requests = await resp.json();
+        
+        if (requests.length > 0) {
+            displayContactRequests(requests);
+        } else {
+            var section = document.getElementById('contactRequests');
+            if (section) section.remove();
+        }
+    } catch(e) {}
+}
+
+function displayContactRequests(requests) {
+    var container = document.getElementById('contactRequests');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'contactRequests';
+        container.className = 'contact-requests';
+        
+        var sidebar = document.querySelector('.sidebar');
+        var contactsHeader = document.querySelector('.contacts-header');
+        sidebar.insertBefore(container, contactsHeader);
+    }
+    
+    container.innerHTML = 
+        '<div class="requests-header"><h4>Demandes d\'ami (' + requests.length + ')</h4></div>' +
+        requests.map(function(req) {
+            return '<div class="request-item">' +
+                '<div class="avatar" style="width:36px;height:36px;font-size:14px;flex-shrink:0"><span>' + 
+                    req.senderUsername.charAt(0).toUpperCase() + 
+                '</span></div>' +
+                '<div class="request-info">' +
+                    '<h4>' + escapeHtml(req.senderUsername) + '</h4>' +
+                    '<small>Veut vous ajouter</small>' +
+                '</div>' +
+                '<div class="request-actions">' +
+                    '<button class="btn-accept" onclick="acceptRequest(' + req.id + ',' + req.senderId + ')" title="Accepter">✓</button>' +
+                    '<button class="btn-reject" onclick="rejectRequest(' + req.id + ')" title="Refuser">✗</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+}
+
+async function acceptRequest(requestId, senderId) {
+    try {
+        var resp = await fetch(API_URL + '/contact-requests/' + requestId + '/accept', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ senderId: senderId })
+        });
+        
+        if (resp.ok) {
+            showNotification('Contact ajouté ! 🎉', 'success');
+            await loadContacts();
+            await loadContactRequests();
+        } else {
+            var err = await resp.text();
+            showNotification('Erreur: ' + err, 'error');
+        }
+    } catch(e) {
+        console.error('Erreur acceptRequest:', e);
+    }
+}
+
+async function rejectRequest(requestId) {
+    try {
+        await fetch(API_URL + '/contact-requests/' + requestId + '/reject', { method: 'POST' });
+        await loadContactRequests();
+    } catch(e) {}
+}
+
+// ==================== RECHERCHE ====================
+
+async function searchUsers() {
+    var query = document.getElementById('searchUsers').value.trim();
+    var results = document.getElementById('searchResults');
+    
+    if (query.length < 2) {
+        results.style.display = 'none';
+        return;
+    }
+    
+    try {
+        var resp = await fetch(API_URL + '/users/search?query=' + encodeURIComponent(query));
+        if (!resp.ok) return;
+        var users = await resp.json();
+        var filtered = users.filter(function(u) { return u.id !== currentUserId; });
+        
+        if (filtered.length === 0) {
+            results.innerHTML = '<div class="empty-state"><p>Aucun utilisateur trouvé</p></div>';
+        } else {
+            var items = [];
+            for (var i = 0; i < filtered.length; i++) {
+                var user = filtered[i];
+                var isContact = false;
+                var hasPending = false;
+                
+                try {
+                    var cr = await fetch(API_URL + '/users/' + currentUserId + '/contacts/' + user.id + '/is-contact');
+                    isContact = await cr.json();
+                } catch(e) {}
+                
+                if (!isContact) {
+                    try {
+                        var pr = await fetch(API_URL + '/contact-requests/check?senderId=' + currentUserId + '&receiverId=' + user.id);
+                        hasPending = await pr.json();
+                    } catch(e) {}
+                }
+                
+                var btnHtml;
+                if (isContact) {
+                    btnHtml = '<button class="btn-add" style="background:#10b981;cursor:default" disabled>Ami ✓</button>';
+                } else if (hasPending) {
+                    btnHtml = '<button class="btn-add" style="background:#f59e0b;cursor:default" disabled>En attente...</button>';
+                } else {
+                    btnHtml = '<button class="btn-add" onclick="sendContactRequest(' + user.id + ')">Ajouter</button>';
+                }
+                
+                items.push(
+                    '<div class="search-item" id="search-item-' + user.id + '">' +
+                    '<div class="search-user-info">' +
+                        '<div class="avatar" style="width:38px;height:38px;font-size:15px"><span>' + user.username.charAt(0).toUpperCase() + '</span></div>' +
+                        '<div><h4>' + escapeHtml(user.username) + '</h4>' +
+                        '<p class="status ' + (user.online ? 'online' : 'offline') + '">' + (user.online ? 'En ligne' : 'Hors ligne') + '</p></div>' +
+                    '</div>' + btnHtml + '</div>'
+                );
+            }
+            results.innerHTML = items.join('');
+        }
+        results.style.display = 'block';
+    } catch(e) {
+        console.error('Erreur recherche:', e);
+    }
+}
+
+async function sendContactRequest(receiverId) {
+    try {
+        var resp = await fetch(API_URL + '/contact-requests/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ senderId: currentUserId, receiverId: receiverId })
+        });
+        
+        if (resp.ok) {
+            var item = document.getElementById('search-item-' + receiverId);
+            if (item) {
+                var btn = item.querySelector('.btn-add');
+                btn.textContent = 'En attente...';
+                btn.style.background = '#f59e0b';
+                btn.style.cursor = 'default';
+                btn.disabled = true;
+                btn.onclick = null;
+            }
+            showNotification('Demande envoyée !', 'success');
+        } else {
+            var msg = await resp.text();
+            showNotification('Erreur: ' + msg, 'error');
+        }
+    } catch(e) {
+        console.error('Erreur sendContactRequest:', e);
+    }
+}
+
+// ==================== MESSAGES ====================
+
+async function loadConversation(contactId) {
+    try {
+        var resp = await fetch(API_URL + '/messages/conversation?userId1=' + currentUserId + '&userId2=' + contactId);
+        if (!resp.ok) return;
+        var messages = await resp.json();
+        
+        var container = document.getElementById('messagesContainer');
+        container.innerHTML = messages.map(createMessageElement).join('');
+        scrollToBottom();
+    } catch(e) {}
+}
+
+function createMessageElement(msg) {
+    // MESSAGE SYSTEME - affiché au centre
+    if (msg.systemMessage) {
+        return '<div class="message system-message">' +
+            '<div class="system-bubble">' + escapeHtml(msg.content) + '</div>' +
+            '</div>';
+    }
+    
+    var isSent = msg.senderId === currentUserId;
+    var sentDate = new Date(msg.sentAt);
+    var now = new Date();
+    var isToday = sentDate.toDateString() === now.toDateString();
+    var isYesterday = new Date(now - 86400000).toDateString() === sentDate.toDateString();
+    
+    var timeDisplay;
+    if (isToday) {
+        timeDisplay = sentDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    } else if (isYesterday) {
+        timeDisplay = 'Hier ' + sentDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    } else {
+        timeDisplay = sentDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' +
+                      sentDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+    
+    // Pièce jointe
+    var attachHtml = '';
+    if (msg.attachmentUrl) {
+        var type = msg.attachmentType || '';
+        if (type.startsWith('image/')) {
+            attachHtml = '<div class="message-attachment">' +
+                '<img src="' + msg.attachmentUrl + '" class="message-image" onclick="window.open(\'' + msg.attachmentUrl + '\')" alt="Image">' +
+                '</div>';
+        } else {
+            var fname = decodeURIComponent(msg.attachmentUrl.split('/').pop());
+            attachHtml = '<div class="message-file">' +
+                '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
+                '<polyline points="14 2 14 8 20 8"/></svg>' +
+                '<a href="' + msg.attachmentUrl + '" target="_blank" class="file-link">' + escapeHtml(fname) + '</a>' +
+                '</div>';
+        }
+    }
+    
+    var textHtml = msg.content ? '<div class="message-content">' + escapeHtml(msg.content) + '</div>' : '';
+    var readStatus = isSent ? (msg.read ? ' <span class="read-status read">✓✓</span>' : ' <span class="read-status">✓</span>') : '';
+    
+    return '<div class="message ' + (isSent ? 'sent' : 'received') + '" data-id="' + (msg.id || '') + '">' +
+        '<div class="message-bubble">' +
+        textHtml + attachHtml +
+        '<div class="message-meta">' + timeDisplay + readStatus + '</div>' +
+        '</div></div>';
+}
+
+function handleIncomingMessage(msg) {
+    // Eviter les doublons par id
+    if (msg.id && document.querySelector('[data-id="' + msg.id + '"]')) return;
+    
+    if (!selectedContact) {
+        loadContacts();
+        return;
+    }
+    
+    var isForCurrentChat = false;
+    if (msg.systemMessage) {
+        isForCurrentChat = (
+            (msg.systemForUser1 === currentUserId && msg.systemForUser2 === selectedContact.id) ||
+            (msg.systemForUser1 === selectedContact.id && msg.systemForUser2 === currentUserId)
+        );
+    } else {
+        isForCurrentChat = (
+            (msg.senderId === selectedContact.id && msg.receiverId === currentUserId) ||
+            (msg.senderId === currentUserId && msg.receiverId === selectedContact.id)
+        );
+    }
+    
+    if (isForCurrentChat) {
+        var container = document.getElementById('messagesContainer');
+        container.innerHTML += createMessageElement(msg);
+        scrollToBottom();
+        if (!msg.systemMessage && msg.senderId === selectedContact.id) {
+            markMessageAsRead(msg.id);
+        }
+    }
+    
+    loadContacts();
+}
+
+function sendMessage(event) {
+    event.preventDefault();
+    
+    var input = document.getElementById('messageInput');
+    var content = input.value.trim();
+    
+    if (!selectedContact) return;
+    if (!content && !selectedFile) return;
+    
+    if (selectedFile) {
+        uploadAndSend(content);
+        return;
+    }
+    
+    // Affichage immédiat
+    var tempMsg = {
+        id: null,
+        senderId: currentUserId,
+        receiverId: selectedContact.id,
+        content: content,
+        sentAt: new Date().toISOString(),
+        read: false,
+        systemMessage: false
+    };
+    var container = document.getElementById('messagesContainer');
+    container.innerHTML += createMessageElement(tempMsg);
+    scrollToBottom();
+    input.value = '';
+    
+    stompClient.send('/app/chat.send', {}, JSON.stringify({
+        senderId: currentUserId,
+        receiverId: selectedContact.id,
+        content: content
+    }));
+}
+
+async function uploadAndSend(textContent) {
+    if (!selectedFile || !selectedContact) return;
+    
+    var btn = document.querySelector('.btn-send');
+    if (btn) btn.disabled = true;
+    
+    try {
+        var formData = new FormData();
+        formData.append('file', selectedFile);
+        
+        var uploadResp = await fetch(API_URL + '/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!uploadResp.ok) {
+            var errText = await uploadResp.text();
+            showNotification('Erreur upload: ' + errText, 'error');
+            return;
+        }
+        
+        var uploadData = await uploadResp.json();
+        var msgContent = textContent || '';
+        
+        // Affichage immédiat
+        var tempMsg = {
+            id: null,
+            senderId: currentUserId,
+            receiverId: selectedContact.id,
+            content: msgContent,
+            attachmentUrl: uploadData.url,
+            attachmentType: uploadData.type,
+            sentAt: new Date().toISOString(),
+            read: false,
+            systemMessage: false
+        };
+        
+        var container = document.getElementById('messagesContainer');
+        container.innerHTML += createMessageElement(tempMsg);
+        scrollToBottom();
+        
+        document.getElementById('messageInput').value = '';
+        cancelFile();
+        
+        // Envoyer via WebSocket avec l'URL du fichier
+        stompClient.send('/app/chat.send', {}, JSON.stringify({
+            senderId: currentUserId,
+            receiverId: selectedContact.id,
+            content: msgContent || ('📎 ' + selectedFile.name),
+            attachmentUrl: uploadData.url,
+            attachmentType: uploadData.type
+        }));
+        
+    } catch(e) {
+        console.error('Erreur upload:', e);
+        showNotification('Erreur lors de l\'envoi du fichier', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+// ==================== FICHIERS ====================
+
+function handleFileSelect(event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    
+    // Limite 10 Mo
+    if (file.size > 10 * 1024 * 1024) {
+        showNotification('Fichier trop volumineux (max 10 Mo)', 'error');
+        event.target.value = '';
+        return;
+    }
+    
+    selectedFile = file;
+    var preview = document.getElementById('filePreview');
+    var previewName = document.getElementById('filePreviewName');
+    
+    var icon = '📎';
+    if (file.type.startsWith('image/')) icon = '🖼️';
+    else if (file.type === 'application/pdf') icon = '📄';
+    else if (file.type.includes('word') || file.name.endsWith('.doc') || file.name.endsWith('.docx')) icon = '📝';
+    
+    previewName.textContent = icon + ' ' + file.name;
+    preview.style.display = 'flex';
+    
+    // Focus sur l'input texte
+    document.getElementById('messageInput').focus();
+}
+
+function cancelFile() {
+    selectedFile = null;
+    var fi = document.getElementById('fileInput');
+    if (fi) fi.value = '';
+    document.getElementById('filePreview').style.display = 'none';
+    document.getElementById('filePreviewName').textContent = '';
+}
+
+// ==================== UTILITAIRES ====================
+
+async function markMessageAsRead(messageId) {
+    if (!messageId) return;
+    try {
+        await fetch(API_URL + '/messages/' + messageId + '/read', { method: 'PUT' });
+    } catch(e) {}
+}
+
+async function markConversationAsRead(contactId) {
+    try {
+        await fetch(API_URL + '/messages/conversation/read?userId=' + currentUserId + '&contactId=' + contactId, { method: 'PUT' });
+        loadContacts();
+    } catch(e) {}
+}
+
+function closeChat() {
+    selectedContact = null;
+    cancelFile();
+    document.getElementById('chatScreen').style.display = 'none';
+    document.getElementById('welcomeScreen').style.display = 'flex';
+    displayContacts();
+}
+
+async function logout() {
+    if (!confirm('Se déconnecter ?')) return;
+    try { await updateUserStatus(false); } catch(e) {}
+    if (stompClient) try { stompClient.disconnect(); } catch(e) {}
+    localStorage.clear();
+    window.location.href = '/';
+}
+
+function updateUnreadBadge(count) {
+    var badge = document.getElementById('unreadBadge');
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'inline' : 'none';
+}
+
+function scrollToBottom() {
+    var c = document.getElementById('messagesContainer');
+    c.scrollTop = c.scrollHeight;
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    var d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+}
+
+function showNotification(message, type) {
+    var notif = document.createElement('div');
+    notif.className = 'notification' + (type === 'error' ? ' notification-error' : '');
+    notif.textContent = message;
+    document.body.appendChild(notif);
+    setTimeout(function() { notif.classList.add('show'); }, 30);
+    setTimeout(function() {
+        notif.classList.remove('show');
+        setTimeout(function() { notif.remove(); }, 300);
+    }, 3500);
+}
+
+// ==================== EMOJIS ====================
+
+function toggleEmojiPicker() {
+    var picker = document.getElementById('emojiPicker');
+    picker.style.display = picker.style.display === 'none' ? 'grid' : 'none';
+}
+
+function insertEmoji(emoji) {
+    var input = document.getElementById('messageInput');
+    var pos = input.selectionStart;
+    var val = input.value;
+    input.value = val.slice(0, pos) + emoji + val.slice(pos);
+    input.selectionStart = input.selectionEnd = pos + emoji.length;
+    input.focus();
+    document.getElementById('emojiPicker').style.display = 'none';
+}
+
+// Fermer le picker si on clique ailleurs
+document.addEventListener('click', function(e) {
+    var wrapper = document.querySelector('.emoji-wrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+        var picker = document.getElementById('emojiPicker');
+        if (picker) picker.style.display = 'none';
+    }
+});
+
+// ==================== THÈME SOMBRE / CLAIR ====================
+
+function initTheme() {
+    var saved = localStorage.getItem('theme') || 'light';
+    applyTheme(saved);
+}
+
+function toggleTheme() {
+    var current = localStorage.getItem('theme') || 'light';
+    var next = current === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem('theme', next);
+}
+
+function applyTheme(theme) {
+    var body = document.body;
+    var icon = document.getElementById('themeIcon');
+    if (theme === 'dark') {
+        body.classList.add('dark-mode');
+        body.classList.remove('light-mode');
+        if (icon) icon.textContent = '☀️';
+    } else {
+        body.classList.remove('dark-mode');
+        body.classList.add('light-mode');
+        if (icon) icon.textContent = '🌙';
+    }
+}
+
+window.addEventListener('beforeunload', function() {
+    try { updateUserStatus(false); } catch(e) {}
+});
+</file>
+
+<file path="src/main/resources/templates/chat.html">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JennyChat</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/notifications.css">
+</head>
+<body class="chat-page">
+    <div class="chat-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar" id="currentUserAvatar">
+                        <span id="currentUserInitial"></span>
+                    </div>
+                    <div class="user-info">
+                        <h3 id="currentUsername"></h3>
+                        <span class="status online">En ligne</span>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn-theme" onclick="toggleTheme()" id="themeBtn" title="Mode sombre / clair">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <button class="btn-icon" onclick="logout()" title="Déconnexion">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                </button>
+                </div>
+            </div>
+
+            <div class="sidebar-search">
+                <input type="text" id="searchUsers" placeholder="Rechercher des utilisateurs..." 
+                       oninput="searchUsers()" autocomplete="off">
+
+            </div>
+
+            <div id="searchResults" class="search-results" style="display: none;"></div>
+
+            <!-- Demandes d'ami (injectées dynamiquement) -->
+
+            <div class="contacts-header">
+                <h4>Contacts</h4>
+                <span id="unreadBadge" class="badge" style="display: none;">0</span>
+            </div>
+
+            <div id="contactsList" class="contacts-list">
+                <div class="empty-state">
+                    <p>Aucun contact pour le moment</p>
+                    <small>Recherchez des utilisateurs pour commencer à discuter</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone de chat principale -->
+        <div class="main-chat">
+            <div id="welcomeScreen" class="welcome-screen">
+                <div class="welcome-content">
+                    <svg width="110" height="100" viewBox="0 0 80 72" opacity="0.55">
+                        <defs>
+                            <linearGradient id="wg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea"/>
+                                <stop offset="100%" style="stop-color:#764ba2"/>
+                            </linearGradient>
+                            <linearGradient id="wg2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#ff6b9d"/>
+                                <stop offset="100%" style="stop-color:#c44dff"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="64" height="44" rx="14" fill="url(#wg1)"/>
+                        <polygon points="14,46 8,62 34,46" fill="#764ba2"/>
+                        <rect x="38" y="34" width="38" height="28" rx="10" fill="url(#wg2)"/>
+                        <polygon points="48,62 43,72 58,62" fill="#c44dff"/>
+                        <text x="30" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="white">Jc</text>
+                        <circle cx="50" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="57" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="64" cy="48" r="3" fill="white" opacity="0.9"/>
+                    </svg>
+                    <h2>Bienvenue sur JennyChat</h2>
+                    <p>Sélectionnez un contact pour commencer une conversation</p>
+                </div>
+            </div>
+
+            <div id="chatScreen" class="chat-screen" style="display: none;">
+                <div class="chat-header">
+                    <div class="chat-user-info">
+                        <div class="avatar" id="chatUserAvatar">
+                            <span id="chatUserInitial"></span>
+                        </div>
+                        <div>
+                            <h3 id="chatUsername"></h3>
+                            <span id="chatUserStatus" class="status"></span>
+                        </div>
+                    </div>
+                    <div class="chat-actions">
+                        <button class="btn-icon" onclick="closeChat()" title="Fermer">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="messagesContainer" class="messages-container"></div>
+
+                <!-- Barre d'envoi avec upload fichier/photo -->
+                <div class="chat-input">
+                    <form onsubmit="sendMessage(event)" id="messageForm">
+                        <!-- Bouton attacher fichier -->
+                        <label class="btn-attach" title="Envoyer un fichier ou une photo">
+                            <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt,.zip" onchange="handleFileSelect(event)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                            </svg>
+                        </label>
+                        
+                        <!-- Prévisualisation fichier sélectionné -->
+                        <div id="filePreview" class="file-preview" style="display: none;">
+                            <span id="filePreviewName"></span>
+                            <button type="button" onclick="cancelFile()" class="btn-cancel-file">✕</button>
+                        </div>
+                        
+                        <input type="text" id="messageInput" placeholder="Tapez votre message..." autocomplete="off">
+                        
+                        <!-- Bouton emoji -->
+                        <div class="emoji-wrapper">
+                            <button type="button" class="btn-emoji" onclick="toggleEmojiPicker()" title="Emojis">😊</button>
+                            <div id="emojiPicker" class="emoji-picker" style="display:none;">
+                                <button type="button" onclick="insertEmoji('😀')">😀</button>
+                                <button type="button" onclick="insertEmoji('😂')">😂</button>
+                                <button type="button" onclick="insertEmoji('❤️')">❤️</button>
+                                <button type="button" onclick="insertEmoji('👍')">👍</button>
+                                <button type="button" onclick="insertEmoji('😢')">😢</button>
+                                <button type="button" onclick="insertEmoji('😍')">😍</button>
+                                <button type="button" onclick="insertEmoji('🔥')">🔥</button>
+                                <button type="button" onclick="insertEmoji('🎉')">🎉</button>
+                                <button type="button" onclick="insertEmoji('😎')">😎</button>
+                                <button type="button" onclick="insertEmoji('🙏')">🙏</button>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn-send" title="Envoyer">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script src="/js/chat.js"></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/templates/index.html">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JennyChat - Connexion</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo">
+                    <svg width="80" height="72" viewBox="0 0 80 72">
+                        <defs>
+                            <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea"/>
+                                <stop offset="100%" style="stop-color:#764ba2"/>
+                            </linearGradient>
+                            <linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#ff6b9d"/>
+                                <stop offset="100%" style="stop-color:#c44dff"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="64" height="44" rx="14" fill="url(#lg1)"/>
+                        <polygon points="14,46 8,62 34,46" fill="#764ba2"/>
+                        <rect x="38" y="34" width="38" height="28" rx="10" fill="url(#lg2)"/>
+                        <polygon points="48,62 43,72 58,62" fill="#c44dff"/>
+                        <text x="30" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="white">Jc</text>
+                        <circle cx="50" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="57" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="64" cy="48" r="3" fill="white" opacity="0.9"/>
+                    </svg>
+                </div>
+                <h1>JennyChat</h1>
+                <p class="subtitle">Connectez-vous avec vos amis instantanément</p>
+            </div>
+
+            <!-- ===== CONNEXION ===== -->
+            <div id="loginForm" class="auth-form">
+                <h2>Connexion</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="loginUsername">Nom d'utilisateur</label>
+                        <input type="text" id="loginUsername" required placeholder="Entrez votre nom d'utilisateur">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="loginPassword" required placeholder="Entrez votre mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('loginPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div id="loginError" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary">Se connecter</button>
+                </form>
+                <div class="auth-switch">
+                    <p><a href="#" onclick="showForgotPasswordForm()" class="forgot-link">Mot de passe oublié ?</a></p>
+                    <p>Pas encore de compte ? <a href="#" onclick="showRegisterForm()">S'inscrire</a></p>
+                </div>
+            </div>
+
+            <!-- ===== MOT DE PASSE OUBLIÉ : ÉTAPE 1 — Nom d'utilisateur ===== -->
+            <div id="forgotStep1" class="auth-form" style="display: none;">
+                <h2>🔐 Mot de passe oublié</h2>
+                <p class="form-desc">Entrez votre nom d'utilisateur pour récupérer votre question secrète.</p>
+                <form onsubmit="handleForgotStep1(event)">
+                    <div class="form-group">
+                        <label for="forgotUsername">Nom d'utilisateur</label>
+                        <input type="text" id="forgotUsername" required placeholder="Votre nom d'utilisateur">
+                    </div>
+                    <div id="forgotStep1Error" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary">Continuer →</button>
+                </form>
+                <div class="auth-switch">
+                    <p><a href="#" onclick="showLoginForm()">← Retour à la connexion</a></p>
+                </div>
+            </div>
+
+            <!-- ===== MOT DE PASSE OUBLIÉ : ÉTAPE 2 — Question + nouveau mdp ===== -->
+            <div id="forgotStep2" class="auth-form" style="display: none;">
+                <h2>🔐 Question secrète</h2>
+                <p class="form-desc">Répondez à votre question secrète pour réinitialiser votre mot de passe.</p>
+                <form onsubmit="handleForgotStep2(event)">
+                    <!-- Question affichée dynamiquement -->
+                    <div class="secret-question-box">
+                        <span class="secret-question-icon">🔒</span>
+                        <p id="displayedQuestion">...</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotAnswer">Votre réponse</label>
+                        <input type="text" id="forgotAnswer" required placeholder="Entrez votre réponse secrète" autocomplete="off">
+                        <small>La réponse n'est pas sensible à la casse (majuscules/minuscules)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotNewPassword">Nouveau mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="forgotNewPassword" required placeholder="Nouveau mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('forgotNewPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotConfirmPassword">Confirmer le nouveau mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="forgotConfirmPassword" required placeholder="Répétez le nouveau mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('forgotConfirmPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div id="forgotStep2Error" class="error-message"></div>
+                    <div id="forgotStep2Success" class="success-message"></div>
+                    <button type="submit" class="btn btn-primary">Réinitialiser le mot de passe</button>
+                </form>
+                <div class="auth-switch">
+                    <p><a href="#" onclick="showForgotPasswordForm()">← Retour</a></p>
+                </div>
+            </div>
+
+            <!-- ===== INSCRIPTION ===== -->
+            <div id="registerForm" class="auth-form" style="display: none;">
+                <h2>Inscription</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="registerUsername">Nom d'utilisateur</label>
+                        <input type="text" id="registerUsername" required placeholder="Choisissez un nom d'utilisateur" minlength="3" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPhone">Numéro de téléphone</label>
+                        <div class="phone-input">
+                            <select id="registerCountry" required>
+                                <option value="+261">🇲🇬 Madagascar (+261)</option>
+                                <option value="+1">🇺🇸 USA/Canada (+1)</option>
+                                <option value="+33">🇫🇷 France (+33)</option>
+                                <option value="+44">🇬🇧 UK (+44)</option>
+                                <option value="+49">🇩🇪 Allemagne (+49)</option>
+                                <option value="+39">🇮🇹 Italie (+39)</option>
+                                <option value="+34">🇪🇸 Espagne (+34)</option>
+                                <option value="+27">🇿🇦 Afrique du Sud (+27)</option>
+                                <option value="+212">🇲🇦 Maroc (+212)</option>
+                                <option value="+225">🇨🇮 Côte d'Ivoire (+225)</option>
+                                <option value="+86">🇨🇳 Chine (+86)</option>
+                                <option value="+91">🇮🇳 Inde (+91)</option>
+                                <option value="+81">🇯🇵 Japon (+81)</option>
+                                <option value="+55">🇧🇷 Brésil (+55)</option>
+                            </select>
+                            <input type="tel" id="registerPhone" required placeholder="Votre numéro mobile" pattern="[0-9\s\-]{8,15}">
+                        </div>
+                        <small>Format: 32 12 345 67</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">Email (optionnel)</label>
+                        <input type="email" id="registerEmail" placeholder="votre@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerFullName">Nom complet (optionnel)</label>
+                        <input type="text" id="registerFullName" placeholder="Votre nom complet">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerSecretQuestion">Question secrète</label>
+                        <select id="registerSecretQuestion" required>
+                            <option value="">-- Choisissez une question --</option>
+                            <option value="Quel est le nom de votre animal de compagnie ?">Quel est le nom de votre animal de compagnie ?</option>
+                            <option value="Quel est le prénom de votre meilleur(e) ami(e) d'enfance ?">Quel est le prénom de votre meilleur(e) ami(e) d'enfance ?</option>
+                            <option value="Quelle est la ville où vous êtes né(e) ?">Quelle est la ville où vous êtes né(e) ?</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerSecretAnswer">Réponse secrète</label>
+                        <input type="text" id="registerSecretAnswer" required placeholder="Votre réponse (mémorisez-la bien !)">
+                        <small>⚠️ Cette réponse vous permettra de récupérer votre compte si vous oubliez votre mot de passe.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">Mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="registerPassword" required placeholder="Choisissez un mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('registerPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerConfirmPassword">Confirmer le mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="registerConfirmPassword" required placeholder="Confirmez votre mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('registerConfirmPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div id="registerError" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary">S'inscrire</button>
+                </form>
+                <div class="auth-switch">
+                    <p>Déjà un compte ? <a href="#" onclick="showLoginForm()">Se connecter</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/application.properties">
+# Configuration du serveur
+server.port=8080
+
+# Configuration H2 Database
+spring.datasource.url=jdbc:h2:mem:messengerdb
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+
+# Console H2
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+
+# JPA/Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=false
+
+# Thymeleaf
+spring.thymeleaf.cache=false
+
+# JWT Configuration
+jwt.secret=5367566B59703373367639792F423F4528482B4D6251655468576D5A71347437
+jwt.expiration=86400000
+
+# Logging
+logging.level.com.messaging=DEBUG
+logging.level.org.springframework.security=WARN
+
+# Upload de fichiers
+spring.servlet.multipart.enabled=true
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=10MB
+spring.web.resources.static-locations=classpath:/static/,file:uploads/
+</file>
+
+<file path=".gitignore">
+target/
+*.class
+*.log
+.DS_Store
+.idea/
+*.iml
+.vscode/
+uploads/
+</file>
+
+<file path="pom.xml">
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.0</version>
+        <relativePath/>
+    </parent>
+    
+    <groupId>com.messaging</groupId>
+    <artifactId>jennychat</artifactId>
+    <version>1.0.0</version>
+    <name>JennyChat</name>
+    <description>Application de messagerie instantanée avec Spring Boot</description>
+    
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+    
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.11.5</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+</file>
+
+<file path="README.md">
+# 💬 JennyChat - Version Corrigée Complète
+
+## ✅ CORRECTIONS APPLIQUÉES
+
+### 🔧 Bugs corrigés
+1. **Bouton "En attente" → "Ami ✓"** : Après acceptation d'une invitation, le bouton se met à jour automatiquement via WebSocket
+2. **Message système centré** : "🎉 Vous pouvez maintenant discuter !" s'affiche **au milieu** de la conversation, sans expéditeur ni destinataire
+3. **Mot de passe oublié** : Nouvel écran sur la page de connexion pour changer son mot de passe
+4. **Suppression des astérisques (*)** : Labels sans `*` obligatoire affiché
+5. **Envoi de fichiers et photos** : Bouton 📎 fonctionnel dans la barre de saisie
+
+## 🚀 Démarrage
+
+```bash
+cd jennychat
+mvn spring-boot:run
+```
+
+Ouvrez : **http://localhost:8080**
+
+## 🧪 Test des fonctionnalités
+
+### 1. Inscription (sans astérisques)
+- Nom d'utilisateur, Téléphone, Mot de passe, Confirmation : labels sans `*`
+
+### 2. Mot de passe oublié
+- Page de connexion → "Mot de passe oublié ?"
+- Entrez nom d'utilisateur + nouveau mot de passe
+- Confirmation puis redirection vers connexion
+
+### 3. Demandes d'ami (bouton corrigé)
+1. Alice recherche "bob" → bouton **"Ajouter"**
+2. Alice clique → bouton devient **"En attente..."** 🟠
+3. Bob voit la demande → clique **✓ Accepter**
+4. ➡️ **Le bouton d'Alice passe à "Ami ✓" 🟢** (via WebSocket)
+5. Message **"🎉 Vous pouvez maintenant discuter !"** apparaît **AU MILIEU**
+
+### 4. Envoi de fichiers/photos
+- Cliquer le bouton 📎 dans la barre de message
+- Sélectionner image (.jpg, .png, .gif...) ou fichier (.pdf, .doc, .txt, .zip)
+- Les images s'affichent directement dans la bulle
+- Les autres fichiers s'affichent avec un lien téléchargeable
+
+## 📋 Prérequis
+- Java 17+
+- Maven 3.6+
+
+## 🏗️ Structure
+```
+src/main/
+├── java/com/messaging/
+│   ├── config/         # Security, WebSocket
+│   ├── controller/     # REST + WebSocket controllers
+│   ├── dto/            # Data Transfer Objects
+│   ├── model/          # Entités JPA
+│   ├── repository/     # JPA Repositories
+│   └── service/        # Business logic
+└── resources/
+    ├── static/
+    │   ├── css/        # style.css, notifications.css
+    │   └── js/         # auth.js, chat.js
+    └── templates/      # index.html, chat.html
+```
+</file>
+
+</files>

@@ -1,0 +1,91 @@
+/* Notifications Toast */
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    transform: translateX(420px);
+    transition: transform 0.3s ease;
+    z-index: 99999;
+    max-width: 320px;
+    font-size: 14px;
+    font-weight: 500;
+    pointer-events: none;
+}
+.notification.notification-error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.notification.show { transform: translateX(0); }
+
+/* ===== Demandes d'ami ===== */
+.contact-requests {
+    background: #fffbeb;
+    border-bottom: 2px solid #fbbf24;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+
+.requests-header {
+    padding: 10px 16px;
+    background: #fef3c7;
+    border-bottom: 1px solid #fbbf24;
+}
+
+.requests-header h4 {
+    font-size: 12px;
+    font-weight: 700;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.request-item {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #fde68a;
+    position: relative;
+    z-index: 10;
+}
+.request-item:last-child { border-bottom: none; }
+
+.request-info { flex: 1; min-width: 0; }
+.request-info h4 { font-size: 13px; font-weight: 600; margin-bottom: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.request-info small { font-size: 11px; color: #92400e; }
+
+.request-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 20;
+}
+
+.btn-accept, .btn-reject {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: bold;
+    transition: transform 0.2s, background 0.2s;
+    position: relative;
+    z-index: 20;
+    /* S'assurer qu'ils sont cliquables */
+    pointer-events: all;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.btn-accept { background: #10b981; color: white; }
+.btn-accept:hover { background: #059669; transform: scale(1.15); }
+.btn-reject { background: #ef4444; color: white; }
+.btn-reject:hover { background: #dc2626; transform: scale(1.15); }

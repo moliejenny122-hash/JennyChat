@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JennyChat - Connexion</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo">
+                    <svg width="80" height="72" viewBox="0 0 80 72">
+                        <defs>
+                            <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea"/>
+                                <stop offset="100%" style="stop-color:#764ba2"/>
+                            </linearGradient>
+                            <linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#ff6b9d"/>
+                                <stop offset="100%" style="stop-color:#c44dff"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="64" height="44" rx="14" fill="url(#lg1)"/>
+                        <polygon points="14,46 8,62 34,46" fill="#764ba2"/>
+                        <rect x="38" y="34" width="38" height="28" rx="10" fill="url(#lg2)"/>
+                        <polygon points="48,62 43,72 58,62" fill="#c44dff"/>
+                        <text x="30" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="white">Jc</text>
+                        <circle cx="50" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="57" cy="48" r="3" fill="white" opacity="0.9"/>
+                        <circle cx="64" cy="48" r="3" fill="white" opacity="0.9"/>
+                    </svg>
+                </div>
+                <h1>JennyChat</h1>
+                <p class="subtitle">Connectez-vous avec vos amis instantanément</p>
+            </div>
+
+            <!-- ===== CONNEXION ===== -->
+            <div id="loginForm" class="auth-form">
+                <h2>Connexion</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="loginUsername">Nom d'utilisateur</label>
+                        <input type="text" id="loginUsername" required placeholder="Entrez votre nom d'utilisateur">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="loginPassword" required placeholder="Entrez votre mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('loginPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div id="loginError" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary">Se connecter</button>
+                </form>
+                <div class="auth-switch">
+                    <p><a href="#" onclick="showForgotPasswordForm()" class="forgot-link">Mot de passe oublié ?</a></p>
+                    <p>Pas encore de compte ? <a href="#" onclick="showRegisterForm()">S'inscrire</a></p>
+                </div>
+            </div>
+
+            <!-- ===== MOT DE PASSE OUBLIÉ : ÉTAPE 1 — Nom d'utilisateur ===== -->
+            <div id="forgotStep1" class="auth-form" style="display: none;">
+                <h2>🔐 Mot de passe oublié</h2>
+                <p class="form-desc">Entrez votre nom d'utilisateur pour récupérer votre question secrète.</p>
+                <form onsubmit="handleForgotStep1(event)">
+                    <div class="form-group">
+                        <label for="forgotUsername">Nom d'utilisateur</label>
+                        <input type="text" id="forgotUsername" required placeholder="Votre nom d'utilisateur">
+                    </div>
+                    <div id="forgotStep1Error" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary">Continuer →</button>
+                </form>
+                <div class="auth-switch">
+                    <p><a href="#" onclick="showLoginForm()">← Retour à la connexion</a></p>
+                </div>
+            </div>
+
+            <!-- ===== MOT DE PASSE OUBLIÉ : ÉTAPE 2 — Question + nouveau mdp ===== -->
+            <div id="forgotStep2" class="auth-form" style="display: none;">
+                <h2>🔐 Question secrète</h2>
+                <p class="form-desc">Répondez à votre question secrète pour réinitialiser votre mot de passe.</p>
+                <form onsubmit="handleForgotStep2(event)">
+                    <!-- Question affichée dynamiquement -->
+                    <div class="secret-question-box">
+                        <span class="secret-question-icon">🔒</span>
+                        <p id="displayedQuestion">...</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotAnswer">Votre réponse</label>
+                        <input type="text" id="forgotAnswer" required placeholder="Entrez votre réponse secrète" autocomplete="off">
+                        <small>La réponse n'est pas sensible à la casse (majuscules/minuscules)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotNewPassword">Nouveau mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="forgotNewPassword" required placeholder="Nouveau mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('forgotNewPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="forgotConfirmPassword">Confirmer le nouveau mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="forgotConfirmPassword" required placeholder="Répétez le nouveau mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('forgotConfirmPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div id="forgotStep2Error" class="error-message"></div>
+                    <div id="forgotStep2Success" class="success-message"></div>
+                    <button type="submit" class="btn btn-primary">Réinitialiser le mot de passe</button>
+                </form>
+                <div class="auth-switch">
+                    <p><a href="#" onclick="showForgotPasswordForm()">← Retour</a></p>
+                </div>
+            </div>
+
+            <!-- ===== INSCRIPTION ===== -->
+            <div id="registerForm" class="auth-form" style="display: none;">
+                <h2>Inscription</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="registerUsername">Nom d'utilisateur</label>
+                        <input type="text" id="registerUsername" required placeholder="Choisissez un nom d'utilisateur" minlength="3" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPhone">Numéro de téléphone</label>
+                        <div class="phone-input">
+                            <select id="registerCountry" required>
+                                <option value="+261">🇲🇬 Madagascar (+261)</option>
+                                <option value="+1">🇺🇸 USA/Canada (+1)</option>
+                                <option value="+33">🇫🇷 France (+33)</option>
+                                <option value="+44">🇬🇧 UK (+44)</option>
+                                <option value="+49">🇩🇪 Allemagne (+49)</option>
+                                <option value="+39">🇮🇹 Italie (+39)</option>
+                                <option value="+34">🇪🇸 Espagne (+34)</option>
+                                <option value="+27">🇿🇦 Afrique du Sud (+27)</option>
+                                <option value="+212">🇲🇦 Maroc (+212)</option>
+                                <option value="+225">🇨🇮 Côte d'Ivoire (+225)</option>
+                                <option value="+86">🇨🇳 Chine (+86)</option>
+                                <option value="+91">🇮🇳 Inde (+91)</option>
+                                <option value="+81">🇯🇵 Japon (+81)</option>
+                                <option value="+55">🇧🇷 Brésil (+55)</option>
+                            </select>
+                            <input type="tel" id="registerPhone" required placeholder="Votre numéro mobile" pattern="[0-9\s\-]{8,15}">
+                        </div>
+                        <small>Format: 32 12 345 67</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">Email (optionnel)</label>
+                        <input type="email" id="registerEmail" placeholder="votre@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerFullName">Nom complet (optionnel)</label>
+                        <input type="text" id="registerFullName" placeholder="Votre nom complet">
+                    </div>
+                    <div class="form-group">
+                        <label for="registerSecretQuestion">Question secrète</label>
+                        <select id="registerSecretQuestion" required>
+                            <option value="">-- Choisissez une question --</option>
+                            <option value="Quel est le nom de votre animal de compagnie ?">Quel est le nom de votre animal de compagnie ?</option>
+                            <option value="Quel est le prénom de votre meilleur(e) ami(e) d'enfance ?">Quel est le prénom de votre meilleur(e) ami(e) d'enfance ?</option>
+                            <option value="Quelle est la ville où vous êtes né(e) ?">Quelle est la ville où vous êtes né(e) ?</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerSecretAnswer">Réponse secrète</label>
+                        <input type="text" id="registerSecretAnswer" required placeholder="Votre réponse (mémorisez-la bien !)">
+                        <small>⚠️ Cette réponse vous permettra de récupérer votre compte si vous oubliez votre mot de passe.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">Mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="registerPassword" required placeholder="Choisissez un mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('registerPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerConfirmPassword">Confirmer le mot de passe</label>
+                        <div class="pwd-wrapper">
+                            <input type="text" id="registerConfirmPassword" required placeholder="Confirmez votre mot de passe" autocomplete="off" class="pwd-input pwd-hidden">
+                            <button type="button" class="pwd-toggle" onclick="togglePwd('registerConfirmPassword', this)">👁</button>
+                        </div>
+                    </div>
+                    <div id="registerError" class="error-message"></div>
+                    <button type="submit" class="btn btn-primary">S'inscrire</button>
+                </form>
+                <div class="auth-switch">
+                    <p>Déjà un compte ? <a href="#" onclick="showLoginForm()">Se connecter</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+</body>
+</html>
